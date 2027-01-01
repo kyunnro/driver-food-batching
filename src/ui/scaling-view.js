@@ -1,5 +1,5 @@
 // Render uji skalabilitas: grafik SVG sumbu x = n, sumbu y = median ms (skala log) + tabel.
-import { escapeHtml } from './format.js?v=2';
+import { escapeHtml } from './format.js?v=3';
 
 const SERIES = [
   { key: 'dp', label: 'DP Bitmask', color: '#6b2fd6', dash: '' },
@@ -62,9 +62,9 @@ export function renderScalingChart(report) {
   const grid = ticks
     .map(
       (t) =>
-        `<line x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="#e3cfc4" stroke-width="1"/>` +
-        `<text x="${padL - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#7a6a60">${escapeHtml(
-          t >= 1 ? String(t) : String(t),
+        `<line x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="#e3cfc4" stroke-width="1" stroke-dasharray="3 4"/>` +
+        `<text x="${padL - 8}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#7a6a60">${escapeHtml(
+          String(t),
         )}</text>`,
     )
     .join('');
@@ -72,11 +72,12 @@ export function renderScalingChart(report) {
   const xTicks = rows
     .map(
       (r, i) =>
-        `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${padT + plotH}" y2="${padT + plotH + 4}" stroke="#7a6a60"/>` +
+        `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${padT + plotH}" y2="${padT + plotH + 4}" stroke="#7a6a60" stroke-width="1"/>` +
         `<text x="${x(i).toFixed(1)}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2320">${r.n}</text>`,
     )
     .join('');
 
+  const baseY = (padT + plotH).toFixed(1);
   const series = SERIES.map((s) => {
     const pts = [];
     rows.forEach((r, i) => {
@@ -86,29 +87,36 @@ export function renderScalingChart(report) {
     });
     if (!pts.length) return '';
     const d = pts.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const area =
+      s.key === 'dp' && pts.length > 1
+        ? `<path d="${d} L${pts[pts.length - 1].x.toFixed(1)},${baseY} L${pts[0].x.toFixed(1)},${baseY} Z" fill="${s.color}" fill-opacity="0.08"/>`
+        : '';
     const dots = pts
       .map(
         (p) =>
           `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2.5">` +
-          `<title>n=${p.n}: ${fmtMs(p.ms)}</title></circle>`,
+          `<title>${escapeHtml(s.label)} n=${p.n}: ${fmtMs(p.ms)}</title></circle>`,
       )
       .join('');
     return (
-      `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>` +
+      area +
+      `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>` +
       dots
     );
   }).join('');
 
   const legend = SERIES.map(
     (s) =>
-      `<span class="scale-leg"><i style="background:${s.color}"></i>${escapeHtml(s.label)}</span>`,
+      `<span class="scale-leg"><i style="${s.dash ? `background:transparent;border-top:2.5px dashed ${s.color};height:0;border-radius:0` : `background:${s.color}`}"></i>${escapeHtml(s.label)}</span>`,
   ).join('');
 
   const svg =
     `<svg class="scale-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik median waktu eksekusi (ms, skala log) terhadap jumlah order n">` +
-    `<text x="${padL}" y="12" font-size="10.5" fill="#7a6a60">median ms (skala log10)</text>` +
+    `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="4" fill="#fcf8f5"/>` +
+    `<text x="${padL}" y="12" font-size="10.5" font-weight="600" fill="#7a6a60">median ms (skala log10)</text>` +
     grid +
-    `<line x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}" stroke="#2a2320" stroke-width="1.5"/>` +
+    `<line x1="${padL}" x2="${padL}" y1="${padT}" y2="${baseY}" stroke="#c9b4a8" stroke-width="1"/>` +
+    `<line x1="${padL}" x2="${W - padR}" y1="${baseY}" y2="${baseY}" stroke="#2a2320" stroke-width="1.5"/>` +
     xTicks +
     `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2320">jumlah order n</text>` +
     series +
@@ -119,7 +127,7 @@ export function renderScalingChart(report) {
     `<figcaption class="scale-cap"><b>Uji skalabilitas</b> &middot; ${report.seedIds.length} seed &middot; median ${report.repeats} putaran per seed &middot; shift ${report.shift} menit</figcaption>` +
     `<div class="scale-legend">${legend}</div>` +
     svg +
-    `<p class="fine">Sumbu y memakai skala log10 agar pertumbuhan eksponensial DP ($2^n$) terlihat lurus. ` +
+    `<p class="fine">Sumbu y memakai skala log10 agar pertumbuhan eksponensial DP (2<sup>n</sup>) terlihat lurus. ` +
     `Brute Force hanya dihitung sampai n = 9 agar browser tidak macet.</p>` +
     `</figure>`
   );
@@ -130,20 +138,25 @@ export function renderScalingTable(report) {
   const rows = report.rows || [];
   const body = rows
     .map((r) => {
-      const match = r.bfMatchesDp == null ? '\u2013' : r.bfMatchesDp ? 'ya' : 'TIDAK';
+      const match =
+        r.bfMatchesDp == null
+          ? '<span class="muted">&ndash;</span>'
+          : r.bfMatchesDp
+            ? '<span class="badge-ok">ya</span>'
+            : '<b class="badge-over">TIDAK</b>';
       return (
         `<tr data-n="${r.n}"><th scope="row">${r.n}</th>` +
-        `<td>${fmtMs(r.dp.medianMs)}</td>` +
-        `<td>${fmtMs(r.greedyFeasible.medianMs)}</td>` +
-        `<td>${r.bruteForce ? fmtMs(r.bruteForce.medianMs) : '<span class="muted">tidak dihitung (n &gt; 9)</span>'}</td>` +
+        `<td class="num">${fmtMs(r.dp.medianMs)}</td>` +
+        `<td class="num">${fmtMs(r.greedyFeasible.medianMs)}</td>` +
+        `<td class="num">${r.bruteForce ? fmtMs(r.bruteForce.medianMs) : '<span class="muted">tidak dihitung (n &gt; 9)</span>'}</td>` +
         `<td>${match}</td></tr>`
       );
     })
     .join('');
   return (
     `<div class="exp-wrap"><table class="exp-table scale-table" aria-label="Tabel uji skalabilitas">` +
-    `<thead><tr><th scope="col">n</th><th scope="col">DP Bitmask</th><th scope="col">Greedy Feasible</th>` +
-    `<th scope="col">Brute Force</th><th scope="col">DP = BF?</th></tr></thead>` +
+    `<thead><tr><th scope="col">n</th><th scope="col" class="num">DP Bitmask</th><th scope="col" class="num">Greedy Feasible</th>` +
+    `<th scope="col" class="num">Brute Force</th><th scope="col">DP = BF?</th></tr></thead>` +
     `<tbody>${body}</tbody></table></div>`
   );
 }

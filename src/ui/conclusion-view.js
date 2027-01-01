@@ -1,7 +1,7 @@
 // Render kesimpulan berwarna sebagai string HTML (murni, bisa diuji tanpa DOM).
 // Warna mengikuti AGENTS.md: hasilmu oranye, terbaik ungu, selisih, saran hijau/merah.
-import { rupiah, escapeHtml } from './format.js?v=2';
-import { formatScore } from './history.js?v=2';
+import { rupiah, escapeHtml } from './format.js?v=3';
+import { formatScore } from './history.js?v=3';
 
 const C = {
   mine: '#d9431a',
@@ -31,6 +31,14 @@ function takeInfoLines(infos, color) {
   if (!infos.length) return `<span class="muted">Tidak ada</span>`;
   return `<ul class="saran-list">${infos
     .map((t) => {
+      const badgeCls = t.exceeds ? 'delta-badge over' : t.extraMinutes === 0 ? 'delta-badge zero' : 'delta-badge add';
+      const badgeTxt = t.exceeds
+        ? `lewat batas ${t.limit} mnt`
+        : t.extraMinutes > 0
+          ? `+${t.extraMinutes} mnt`
+          : t.extraMinutes < 0
+            ? `${t.extraMinutes} mnt`
+            : '0 mnt';
       const dTime =
         t.extraMinutes > 0
           ? `+${t.extraMinutes} menit (dari ${t.minutesBefore} menjadi ${t.minutesAfter} menit)`
@@ -38,12 +46,17 @@ function takeInfoLines(infos, color) {
             ? `${t.extraMinutes} menit (dari ${t.minutesBefore} menjadi ${t.minutesAfter} menit)`
             : `tanpa tambahan waktu (tetap ${t.minutesAfter} menit)`;
       return (
-        `<li><b style="color:${color}">#${t.id} ${escapeHtml(t.food)}</b> <span class="muted">(${rupiah(t.value)})</span> ` +
-        `&mdash; total waktu bila ditambah: <b>${t.minutesAfter} menit</b> ` +
-        `<span class="muted">${dTime}</span>` +
+        `<li class="saran-item">` +
+        `<div class="saran-head">` +
+        `<span class="saran-name"><b style="color:${color}">#${t.id} ${escapeHtml(t.food)}</b> <span class="muted">(${rupiah(t.value)})</span></span>` +
+        `<span class="${badgeCls}">${badgeTxt}</span>` +
+        `</div>` +
+        `<div class="saran-detail">` +
+        `total waktu bila ditambah: <b>${t.minutesAfter} menit</b> <span class="muted">${dTime}</span>` +
         (t.exceeds
           ? ` <b class="saran-warn">melewati batas ${t.limit} menit &mdash; perlu menukar dengan order lain</b>`
           : '') +
+        `</div>` +
         `</li>`
       );
     })
@@ -55,9 +68,16 @@ function skipInfoLines(infos, color) {
   return `<ul class="saran-list">${infos
     .map(
       (t) =>
-        `<li><b style="color:${color}">#${t.id} ${escapeHtml(t.food)}</b> <span class="muted">(${rupiah(t.value)})</span> ` +
-        `&mdash; waktu yang dihemat bila dilepas: <b>${t.savedMinutes} menit</b> ` +
-        `<span class="muted">(dari ${t.minutesBefore} menjadi ${t.minutesAfter} menit)</span></li>`,
+        `<li class="saran-item">` +
+        `<div class="saran-head">` +
+        `<span class="saran-name"><b style="color:${color}">#${t.id} ${escapeHtml(t.food)}</b> <span class="muted">(${rupiah(t.value)})</span></span>` +
+        `<span class="delta-badge save">hemat ${t.savedMinutes} mnt</span>` +
+        `</div>` +
+        `<div class="saran-detail">` +
+        `waktu yang dihemat bila dilepas: <b>${t.savedMinutes} menit</b> ` +
+        `<span class="muted">(dari ${t.minutesBefore} menjadi ${t.minutesAfter} menit)</span>` +
+        `</div>` +
+        `</li>`,
     )
     .join('')}</ul>`;
 }
@@ -175,9 +195,20 @@ export function renderConclusion(conclusion, mineBreak, bestBreak) {
   left.push(calcBlock('Hitungan rutemu', C.mine, mineBreak));
   right.push(calcBlock('Hitungan rute terbaik', C.best, bestBreak));
 
-  let html = `<h2 id="cardTitle" style="margin-top:0">${
+  const pct = Math.max(0, Math.min(100, Number.isFinite(score) ? score : 0));
+  const gaugeColor = gap === 0 ? C.green : pct >= 75 ? C.blue : C.amber;
+
+  let html = `<h2 id="cardTitle" class="conc-title">${
     gap > 0 ? 'Masih bisa lebih untung!' : 'Hebat, sudah paling untung!'
   }</h2>`;
+  html +=
+    `<div class="conc-gauge" role="img" aria-label="Pencapaian ${formatScore(score)} dari hasil optimal DP">` +
+    `<div class="conc-gauge-head">` +
+    `<span><b style="color:${C.mine}">${rupiah(mine.value)}</b> <span class="muted">vs</span> <b style="color:${C.best}">${rupiah(best.value)}</b></span>` +
+    `<b class="conc-gauge-pct" style="color:${gaugeColor}">${formatScore(score)}</b>` +
+    `</div>` +
+    `<div class="score-bar-track"><div class="score-bar-fill" style="width:${pct.toFixed(1)}%;background:${gaugeColor}"></div></div>` +
+    `</div>`;
   html += `<div class="conc-grid"><div class="conc-col conc-mine">${left.join('')}</div>`;
   html += `<div class="conc-col conc-best">${right.join('')}</div></div>`;
 

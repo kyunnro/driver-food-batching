@@ -1,5 +1,5 @@
-﻿// Render tab Eksperimen (string HTML murni, tanpa DOM).
-import { rupiah, escapeHtml } from './format.js?v=2';
+// Render tab Eksperimen (string HTML murni, tanpa DOM).
+import { rupiah, escapeHtml } from './format.js?v=3';
 
 const ALGOS = [
   { key: 'greedy', label: 'Greedy Rasio', color: '#b45309' },
@@ -19,8 +19,9 @@ export function renderExperimentSummary(report) {
   const { algorithms, comparison, seedStart, seedCount, shift, repeats } = report;
   const cards = ALGOS.map(({ key, label, color }) => {
     const a = algorithms[key];
+    const feasPct = seedCount > 0 ? Math.max(0, Math.min(100, (a.feasibleCount / seedCount) * 100)) : 0;
     return (
-      `<div class="exp-card" style="border-top-color:${color}" data-algo="${key}">` +
+      `<div class="exp-card" data-algo="${key}">` +
       `<b class="t" style="color:${color}">${label}</b>` +
       `<span class="big">${rupiah(Math.round(a.avgValue))}</span>` +
       `<span class="muted">rata-rata nilai / seed</span>` +
@@ -30,8 +31,11 @@ export function renderExperimentSummary(report) {
           }</span>`
         : '') +
       `<span class="exp-ms">${formatMs(a.avgMs)} <span class="muted">rata-rata median waktu</span></span>` +
+      `<div class="exp-feas-bar" aria-label="${a.feasibleCount} dari ${seedCount} muat">` +
+      `<div class="exp-feas-fill" style="width:${feasPct.toFixed(1)}%;background:${a.overLimitCount ? '#b45309' : color}"></div>` +
+      `</div>` +
       `<span class="exp-meta">${a.feasibleCount}/${seedCount} muat &le; ${shift} menit` +
-      (a.overLimitCount ? ` &middot; <b style="color:#c0262d">${a.overLimitCount} lewat batas</b>` : '') +
+      (a.overLimitCount ? ` &middot; <b class="badge-over">${a.overLimitCount} lewat batas</b>` : '') +
       `</span>` +
       `<span class="exp-meta">selisih rerata vs DP (seed muat): <b>${
         a.avgGapFeasible == null ? '&ndash;' : rupiah(Math.round(a.avgGapFeasible))
@@ -54,13 +58,13 @@ export function renderExperimentSummary(report) {
   return `<div class="exp-cards">${cards}</div>${cmp}`;
 }
 
-export function cell(algo, shift) {
+export function cell(algo, shift, isBest = false) {
   const over = !algo.feasible;
   // pembulatan sama dengan CSV (3 desimal) supaya data-ms dan CSV selalu cocok
   const ms3 = (Math.round((Number.isFinite(algo.ms) ? algo.ms : 0) * 1000) / 1000).toFixed(3);
   return (
-    `<td class="exp-cell${over ? ' over' : ''}" data-nilai="${algo.value}" data-ms="${ms3}">` +
-    `<span class="exp-val">${rupiah(algo.value)}</span>` +
+    `<td class="exp-cell${over ? ' over' : isBest ? ' is-best' : ''}" data-nilai="${algo.value}" data-ms="${ms3}">` +
+    `<span class="exp-val">${rupiah(algo.value)}${isBest && !over ? ' <span class="exp-best-dot" title="Terbaik (muat)">&#9733;</span>' : ''}</span>` +
     `<span class="exp-time">${formatMs(algo.ms)}</span>` +
     `<span class="exp-route">${algo.minutes} menit${over ? ` <b class="badge-over">&gt; ${shift} &middot; lewat batas</b>` : ''}` +
     `<span class="muted"> &middot; ${algo.count} order</span></span>` +
@@ -72,13 +76,18 @@ export function cell(algo, shift) {
 export function renderExperimentTable(report) {
   const { rows, shift, algorithms } = report;
   const body = rows
-    .map(
-      (r) =>
+    .map((r) => {
+      const feasVals = ALGOS.map(({ key }) => r[key])
+        .filter((a) => a && a.feasible)
+        .map((a) => a.value);
+      const bestVal = feasVals.length ? Math.max(...feasVals) : null;
+      return (
         `<tr data-seed="${r.seed}">` +
         `<th scope="row">${r.seed}</th>` +
-        ALGOS.map(({ key }) => cell(r[key], shift)).join('') +
-        `</tr>`,
-    )
+        ALGOS.map(({ key }) => cell(r[key], shift, bestVal !== null && r[key].feasible && r[key].value === bestVal)).join('') +
+        `</tr>`
+      );
+    })
     .join('');
 
   const foot = ALGOS.map(({ key }) => {

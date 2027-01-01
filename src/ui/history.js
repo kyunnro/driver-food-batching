@@ -1,6 +1,6 @@
 // Riwayat skor per seed & shift di localStorage, dibungkus try/catch agar aman
 // saat penyimpanan diblokir / penuh / mode privat.
-import { escapeHtml } from './format.js?v=2';
+import { escapeHtml } from './format.js?v=3';
 
 export const HISTORY_KEY = 'driverFood.history.v1';
 export const HISTORY_LIMIT = 50;
@@ -85,16 +85,19 @@ export function renderHistory(history) {
     return '<p class="fine hist-empty">Belum ada riwayat. Selesaikan satu shift untuk melihat skormu di sini.</p>';
   }
   const rows = history
-    .map(
-      (e) =>
-        `<tr><td>#${e.seed}</td><td>${e.shift} menit</td>` +
-        `<td><b>${formatScore(e.score)}</b></td>` +
-        `<td>${e.mineValue.toLocaleString('id-ID')} / ${e.bestValue.toLocaleString('id-ID')}</td></tr>`,
-    )
+    .map((e) => {
+      const s = Number.isFinite(e.score) ? e.score : 0;
+      const tier = s >= 95 ? 'hist-high' : s >= 75 ? 'hist-mid' : 'hist-low';
+      return (
+        `<tr><th scope="row">#${e.seed}</th><td class="num">${e.shift} menit</td>` +
+        `<td class="num"><span class="hist-score ${tier}">${formatScore(s)}</span></td>` +
+        `<td class="num">${e.mineValue.toLocaleString('id-ID')} <span class="muted">/</span> ${e.bestValue.toLocaleString('id-ID')}</td></tr>`
+      );
+    })
     .join('');
   return (
     `<div class="exp-wrap"><table class="exp-table hist-table" aria-label="Riwayat skor">` +
-    `<thead><tr><th scope="col">Seed</th><th scope="col">Shift</th><th scope="col">Skor</th><th scope="col">Ongkir / terbaik</th></tr></thead>` +
+    `<thead><tr><th scope="col">Seed</th><th scope="col" class="num">Shift</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Ongkir / terbaik</th></tr></thead>` +
     `<tbody>${rows}</tbody></table></div>`
   );
 }

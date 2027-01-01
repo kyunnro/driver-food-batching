@@ -1,4 +1,4 @@
-﻿// Kontroler UI: state permainan, popup order, HUD waktu, animasi chibi, kesimpulan.
+// Kontroler UI: state permainan, popup order, HUD waktu, animasi chibi, kesimpulan.
 import {
   makeOrders,
   buildTable,
@@ -16,23 +16,23 @@ import {
   EXPERIMENT_SEEDS,
   runScaling,
   scalingCSV,
-} from '../core/index.js?v=2';
-import { rupiah } from './format.js?v=2';
-import { renderOffer } from './offer-view.js?v=2';
-import { renderConclusion } from './conclusion-view.js?v=2';
+} from '../core/index.js?v=3';
+import { rupiah } from './format.js?v=3';
+import { renderOffer } from './offer-view.js?v=3';
+import { renderConclusion } from './conclusion-view.js?v=3';
 import {
   renderExperimentSummary,
   renderExperimentTable,
   experimentCaption,
-} from './experiment-view.js?v=2';
-import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=2';
-import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=2';
-import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=2';
-import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered } from './map-view.js?v=2';
-import { beep, setMuted, isMuted } from './sound.js?v=2';
-import { DUR } from '../anim/motion.js?v=2';
-import { handoffScene } from '../anim/scene.js?v=2';
-import { launchConfetti } from '../anim/confetti.js?v=2';
+} from './experiment-view.js?v=3';
+import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=3';
+import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=3';
+import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=3';
+import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered } from './map-view.js?v=3';
+import { beep, setMuted, isMuted } from './sound.js?v=3';
+import { DUR } from '../anim/motion.js?v=3';
+import { handoffScene } from '../anim/scene.js?v=3';
+import { launchConfetti } from '../anim/confetti.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const els = {

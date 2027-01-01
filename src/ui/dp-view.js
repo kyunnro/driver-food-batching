@@ -1,9 +1,9 @@
-﻿// Visualisasi langkah DP Bitmask untuk contoh kecil (3-4 order).
+// Visualisasi langkah DP Bitmask untuk contoh kecil (3-4 order).
 // Fungsi pembuat langkah mereplay loop buildTable dengan urutan yang sama,
 // sehingga angka lama/baru dijamin sama dengan isi tabel T.
-import { serviceTime } from '../core/model.js?v=2';
-import { buildTable, solveDP, route } from '../core/dp.js?v=2';
-import { rupiah, escapeHtml } from './format.js?v=2';
+import { serviceTime } from '../core/model.js?v=3';
+import { buildTable, solveDP, route } from '../core/dp.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=3';
 
 export const DP_DEMO_COUNT = 4;
 
@@ -201,9 +201,20 @@ export function renderDpControls(index, total, playing) {
   );
 }
 
+function renderBitPills(binary) {
+  const n = binary.length;
+  return `<span class="dp-bits" aria-label="mask ${binary}">${[...binary]
+    .map((ch, idx) => {
+      const bit = n - 1 - idx;
+      const on = ch === '1';
+      return `<span class="dp-bit ${on ? 'on' : 'off'}" title="bit ${bit}">${ch}</span>`;
+    })
+    .join('')}</span>`;
+}
+
 function orderList(infos) {
   if (!infos.length) return '<span class="muted">Tidak ada</span>';
-  return infos.map((o) => `<span class="dp-chip">bit ${o.i} &middot; #${o.id} ${o.food}</span>`).join(' ');
+  return infos.map((o) => `<span class="dp-chip">bit ${o.i} &middot; #${o.id} ${escapeHtml(o.food)}</span>`).join(' ');
 }
 
 /**
@@ -230,7 +241,7 @@ export function renderDpStep(view, index) {
     return (
       banner +
       `<div class="dp-step">` +
-      `<p><b>Mask terbaik:</b> <code>${s.binary}</code> (${s.mask}) &middot; ${s.orders.length} order &middot; ` +
+      `<p><b>Mask terbaik:</b> ${renderBitPills(s.binary)} <code>${s.binary}</code> (${s.mask}) &middot; ${s.orders.length} order &middot; ` +
       `<b>${s.best} menit</b> &le; W ${s.W} menit &middot; total ongkir <b>Rp${s.value.toLocaleString('id-ID')}</b></p>` +
       `<p><b>Himpunan order:</b> ${s.orders.length ? s.orders.map((o) => `#${o.id} ${o.food}`).join(', ') : 'kosong'}</p>` +
       `<p><b>Rekonstruksi rute lewat par (dibaca mundur):</b></p>` +
@@ -259,7 +270,7 @@ export function renderDpStep(view, index) {
         `<p><code>T[${s.newMaskBinary}, ${s.j}] = min(lama, T[${s.fromBinary}, ${s.i}] + waktu #${s.iId} &rarr; #${s.jId}) = ` +
         `min(${s.oldValue == null ? '\u221e' : s.oldValue}, ${s.fromValue} + ${s.newValue - s.fromValue}) = ` +
         `<b>${s.newValue} menit</b></code></p>`) +
-    `<p><b>Mask target:</b> <code>${s.binary}</code> (biner) = desimal ${s.mask}</p>` +
+    `<p><b>Mask target:</b> ${renderBitPills(s.binary)} <code>${s.binary}</code> (biner) = desimal ${s.mask}</p>` +
     `<p><b>Himpunan order:</b> ${orderList(s.orders)}</p>` +
     `<p><b>Nilai lama:</b> ${oldText} &nbsp; <b>Nilai baru:</b> ${s.newValue} menit</p>` +
     overflow +
@@ -287,12 +298,13 @@ export function renderDpTable(view, index) {
       const v = T[mask * n + j];
       const isCell = isCur && j === curJ;
       cells.push(
-        `<td class="num${isCell ? ' dp-row-cur' : ''}">${Number.isFinite(v) ? v : '\u2013'}</td>`,
+        `<td class="num${isCell ? ' dp-cell-cur' : ''}">${Number.isFinite(v) ? v : '\u2013'}</td>`,
       );
     }
+    const bin = binaryMask(mask, n);
     rows.push(
       `<tr class="${isCur ? 'dp-row-cur ' : ''}${over ? 'dp-row-over' : ''}">` +
-        `<td><code>${binaryMask(mask, n)}</code> <span class="muted">(${mask})</span></td>` +
+        `<td>${renderBitPills(bin)} <span class="muted">(${mask})</span></td>` +
         cells.join('') +
         `<td class="num">${Number.isFinite(b) ? b : '\u2013'}</td>` +
         `<td>${end[mask] >= 0 ? end[mask] : '\u2013'}</td>` +

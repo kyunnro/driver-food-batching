@@ -5,13 +5,27 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Driver Food: Batching Orderan</title>
   <meta name="description" content="Simulasi driver pesan antar makanan: popup order bergrade, batching rute, perbandingan DP Bitmask, Knapsack, Greedy, uji skalabilitas, dan visualisasi DP.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9431a'/%3E%3Ccircle cx='9' cy='22' r='4' fill='%232a2320'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%232a2320'/%3E%3Crect x='5' y='9' width='13' height='11' rx='3' fill='%23fff3d6'/%3E%3Crect x='17' y='13' width='11' height='7' rx='2' fill='%23ff9a62'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="src/ui/styles.css?v=2">
+  <meta name="theme-color" content="#f2ede2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%231b1917'/%3E%3Ccircle cx='9' cy='22' r='4' fill='%23c83e1b'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%23f2ede2'/%3E%3Crect x='5' y='9' width='13' height='11' rx='1' fill='%23f2ede2'/%3E%3Crect x='17' y='13' width='11' height='7' rx='1' fill='%23c83e1b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/ui/styles.css?v=3">
 </head>
 <body>
+  <a class="skip-link" href="#main">Lewati ke konten utama</a>
   <div class="app">
     <header class="head">
       <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <rect width="28" height="28" rx="3" fill="#1b1917"/>
+            <rect x="5" y="7" width="11" height="9.5" rx="1" fill="#f2ede2"/>
+            <path d="M16 11h4.5l2.5 3.5v2h-7v-5.5Z" fill="#c83e1b"/>
+            <circle cx="9.2" cy="19.5" r="2.6" fill="#c83e1b"/>
+            <circle cx="19.5" cy="19.5" r="2.6" fill="#f2ede2"/>
+          </svg>
+        </span>
         <h1>Driver Food</h1>
         <p class="sub">Batching Orderan</p>
       </div>
@@ -23,7 +37,7 @@
       <span id="seedInfo" class="chip" title="Seed data acak"></span>
     </header>
 
-    <main class="main">
+    <main id="main" class="main" tabindex="-1">
       <section id="panelSim" class="panel-sim" role="tabpanel" aria-labelledby="tabSim">
         <div class="stage">
           <svg id="map" viewBox="-7 -9 114 118" role="img" aria-label="Peta pengantaran"></svg>
@@ -32,11 +46,13 @@
 
         <aside class="side">
           <div class="hud">
-            <span id="time">Waktu 0 / 45 menit</span>
-            <span id="money">Rp0</span>
-          </div>
-          <div class="bar" id="bar" role="progressbar" aria-label="Waktu shift terpakai" aria-valuemin="0" aria-valuemax="45" aria-valuenow="0">
-            <i id="fill"></i>
+            <div class="hud-top">
+              <span id="time">Waktu 0 / 45 menit</span>
+              <span id="money">Rp0</span>
+            </div>
+            <div class="bar" id="bar" role="progressbar" aria-label="Waktu shift terpakai" aria-valuemin="0" aria-valuemax="45" aria-valuenow="0">
+              <i id="fill"></i>
+            </div>
           </div>
 
           <p id="msg" class="msg" aria-live="polite"></p>
@@ -133,6 +149,6 @@
   </div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
 
-  <script type="module" src="src/ui/app.js?v=2"></script>
+  <script type="module" src="src/ui/app.js?v=3"></script>
 </body>
 </html>

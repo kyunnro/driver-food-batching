@@ -3,12 +3,22 @@
 
 export const PALETTE = Object.freeze({
   skin: ['#ffe3cc', '#e9a98a'],
-  or: ['#ff9a62', '#c23a10'],
-  pu: ['#a785f5', '#4b1fa8'],
-  te: ['#7fd6c8', '#1f7f74'],
-  wall: ['#fff3d6', '#e8bd7c'],
-  box: ['#f2c27e', '#b9772e'],
+  or: ['#c83e1b', '#b53515'],
+  pu: ['#5926b8', '#4c1ea3'],
+  te: ['#2d7a64', '#266956'],
+  wall: ['#fbf4e4', '#f2e8d2'],
+  box: ['#e0b06e', '#c99652'],
+  // Variasi atap rumah & properti cetak risograph (matte flat-ink)
+  roof1: ['#c84b28', '#b54221'],
+  roof2: ['#3c6694', '#31567e'],
+  roof3: ['#cf9323', '#ba821b'],
+  roof4: ['#8c3f6f', '#78345e'],
+  leaf: ['#4a7a4f', '#3d6941'],
+  leaf2: ['#6f9c60', '#5d884f'],
+  pond: ['#7ab2c4', '#659cb0'],
 });
+
+const ROOF_KEYS = ['te', 'roof1', 'roof2', 'roof3', 'roof4'];
 
 export const RECIPIENTS = Object.freeze([
   { hair: '#2b1b12', shirt: 'te', style: 'bun' },
@@ -93,43 +103,88 @@ export function figure(opts = {}, prefix = 'c', { shadow = true } = {}) {
   );
 }
 
-/** Motor dengan boks dan driver berhelm; menghadap ke kanan (+x). */
+/** Motor dengan boks dan driver berhelm; menghadap ke kanan (+x). Gaya risograph bertinta tegas. */
 export function motorGroup(prefix = 'm', { shirt = 'or' } = {}) {
+  const body = shirt === 'pu' ? '#5926b8' : '#c83e1b';
   return (
     `<g class="motor">` +
-    `<ellipse cy="5.2" rx="11" ry="2.4" fill="#0003"/>` +
-    `<circle cx="-6" cy="2.4" r="3.1" fill="#2b2a2e"/><circle cx="-6" cy="2.4" r="1.2" fill="#9aa0a6"/>` +
-    `<circle cx="6" cy="2.4" r="3.1" fill="#2b2a2e"/><circle cx="6" cy="2.4" r="1.2" fill="#9aa0a6"/>` +
-    `<rect x="-7.5" y="-1" width="15" height="3.4" rx="1.7" fill="url(#${prefix}-${shirt})"/>` +
-    `<rect x="-12.4" y="-8.6" width="8.8" height="7.8" rx="2" fill="url(#${prefix}-wall)" stroke="#b9772e" stroke-width=".5"/>` +
-    `<rect x="-12.4" y="-5" width="8.8" height="1.1" fill="#fff2d0"/>` +
-    `<path d="M5.4 0.4L8.8 -6.6" stroke="#3a3230" stroke-width="1" stroke-linecap="round"/>` +
-    `<rect x="7.8" y="-9.2" width="4.4" height="1.7" rx=".8" fill="#3a3230"/>` +
+    // Bayangan cetak offset keras (tanpa blur)
+    `<ellipse cx=".8" cy="5.6" rx="10.8" ry="1.9" fill="#1b1917" opacity=".22"/>` +
+    // Sorot lampu depan tegas
+    `<path d="M8.8 -2L15.4 -4V1L8.8 -.2Z" fill="#f5d565" opacity=".45"/>` +
+    // Roda belakang & depan bertinta
+    `<circle cx="-6" cy="2.4" r="3.1" fill="#1b1917"/><circle cx="-6" cy="2.4" r="1.25" fill="#ece6d8"/>` +
+    `<circle cx="6" cy="2.4" r="3.1" fill="#1b1917"/><circle cx="6" cy="2.4" r="1.25" fill="#ece6d8"/>` +
+    // Bodi motor flat-ink + garis tinta #1b1917
+    `<rect x="-7.5" y="-1" width="15" height="3.4" rx="1" fill="url(#${prefix}-${shirt})" stroke="#1b1917" stroke-width=".55"/>` +
+    // Lampu depan
+    `<circle cx="7.5" cy="-.6" r="1" fill="#f5d565" stroke="#1b1917" stroke-width=".45"/>` +
+    // Boks makanan + garis strip + lampu belakang
+    `<rect x="-12.4" y="-8.6" width="8.8" height="7.8" rx="2" fill="url(#${prefix}-wall)" stroke="#1b1917" stroke-width=".55"/>` +
+    `<rect x="-12.1" y="-5.2" width="8.2" height="1.4" fill="${body}"/>` +
+    `<rect x="-13" y="-3.2" width="1" height="2" fill="#b02026" stroke="#1b1917" stroke-width=".3"/>` +
+    // Setang
+    `<path d="M5.4 0.4L8.8 -6.6" stroke="#1b1917" stroke-width="1.1" stroke-linecap="round"/>` +
+    `<rect x="7.8" y="-9.2" width="4.4" height="1.7" rx=".6" fill="#1b1917"/>` +
     `<g transform="translate(0.8 -5.2) scale(.46)">${figure({ shirt, helmet: true }, prefix, { shadow: false })}</g>` +
     `</g>`
   );
 }
 
-/** Rumah penerima; pusat di (0,0), lebar ~13. */
-export function houseGroup(prefix = 'm') {
+const RISO_ROOFS = ['#2d7a64', '#c84b28', '#3c6694', '#cf9323', '#8c3f6f'];
+
+/** Rumah penerima; pusat di (0,0), lebar ~13. Gaya cetak risograph bertinta tegas. */
+export function houseGroup(prefix = 'm', variant = 0) {
+  const roofKey = ROOF_KEYS[((variant | 0) % ROOF_KEYS.length + ROOF_KEYS.length) % ROOF_KEYS.length];
   return (
-    `<ellipse cy="5.5" rx="6.4" ry="1.7" fill="#0002"/>` +
-    `<rect x="-4.8" y="-2" width="9.6" height="7.6" rx="2" fill="url(#${prefix}-wall)"/>` +
-    `<path d="M-6.4 -1Q0 -10.6 6.4 -1Q0 1.2 -6.4 -1Z" fill="url(#${prefix}-te)"/>` +
-    `<rect x="-1.5" y="1.4" width="3" height="4.2" rx="1.3" fill="#8a5a3b"/>` +
-    `<rect x="2.2" y="0" width="1.9" height="1.9" rx=".5" fill="url(#${prefix}-wall)" stroke="#b9772e" stroke-width=".3"/>`
+    // Bayangan cetak offset keras
+    `<rect x="-4.1" y="-1.1" width="9.8" height="7.4" rx=".6" fill="#1b1917" opacity=".18"/>` +
+    // Cerobong bata
+    `<rect x="2.2" y="-7.6" width="1.9" height="3.8" fill="#c87d52" stroke="#1b1917" stroke-width=".48"/>` +
+    `<rect x="1.8" y="-8.1" width="2.7" height="1" fill="#1b1917"/>` +
+    // Dinding krem rata bertinta
+    `<rect x="-4.8" y="-2" width="9.6" height="7.6" rx=".6" fill="url(#${prefix}-wall)" stroke="#1b1917" stroke-width=".55"/>` +
+    `<rect x="-2.1" y="5" width="4.2" height=".9" fill="#d9d1be" stroke="#1b1917" stroke-width=".35"/>` +
+    // Atap pelana tegas (non-generic, tidak seperti kubah jamur)
+    `<polygon points="-6.5,-0.9 0,-7.6 6.5,-0.9" fill="url(#${prefix}-${roofKey})" stroke="#1b1917" stroke-width=".55" stroke-linejoin="round"/>` +
+    // Garis arsiran atap tipis (print texture)
+    `<path d="M-4.3 -2.6H4.3M-2.4 -4.8H2.4" stroke="#1b1917" stroke-width=".26" opacity=".28"/>` +
+    // Pintu kayu + gagang
+    `<rect x="-1.6" y="1.4" width="3.1" height="4.1" rx=".3" fill="#6b442b" stroke="#1b1917" stroke-width=".42"/>` +
+    `<circle cx=".85" cy="3.5" r=".32" fill="#f5d565"/>` +
+    // Jendela bermullion
+    `<rect x="2.1" y=".1" width="2" height="2" fill="#f5d565" stroke="#1b1917" stroke-width=".4"/>` +
+    `<path d="M3.1 .1V2.1M2.1 1.1H4.1" stroke="#1b1917" stroke-width=".26"/>` +
+    // Jendela kiri kecil
+    `<rect x="-4.1" y=".1" width="1.8" height="2" fill="#f5d565" stroke="#1b1917" stroke-width=".4"/>` +
+    `<path d="M-3.2 .1V2.1" stroke="#1b1917" stroke-width=".26"/>`
   );
 }
 
-/** Resto pusat; pusat di (0,0), lebar ~17. */
+/** Resto pusat; pusat di (0,0), lebar ~17. Gaya cetak risograph bertinta tegas. */
 export function restoGroup(prefix = 'm') {
   return (
-    `<ellipse cy="6.2" rx="8.6" ry="2" fill="#0002"/>` +
-    `<rect x="-7.2" y="-3" width="14.4" height="9.2" rx="2.2" fill="url(#${prefix}-or)"/>` +
-    `<rect x="-6.2" y="-9" width="12.4" height="4.6" rx="1.5" fill="#ffffff"/>` +
-    `<text x="0" y="-5.8" font-size="2.7" font-weight="800" text-anchor="middle" fill="#c93a14">Resto</text>` +
-    `<rect x="-4.2" y="0.4" width="8.4" height="5.8" rx="1" fill="#5a2c18"/>` +
-    `<path d="M-6.6 1.2H6.6" stroke="#fff" stroke-width="1" opacity=".6"/>`
+    // Bayangan cetak offset keras
+    `<rect x="-6.4" y="-2.2" width="14.8" height="9.2" rx=".8" fill="#1b1917" opacity=".22"/>` +
+    // Pot semak samping geometris
+    `<rect x="-8.6" y="3.8" width="2.2" height="2.4" fill="#2d7a64" stroke="#1b1917" stroke-width=".42"/>` +
+    `<rect x="6.4" y="3.8" width="2.2" height="2.4" fill="#2d7a64" stroke="#1b1917" stroke-width=".42"/>` +
+    // Badan resto flat-ink
+    `<rect x="-7.2" y="-3" width="14.4" height="9.2" rx=".8" fill="url(#${prefix}-or)" stroke="#1b1917" stroke-width=".6"/>` +
+    // Papan nama "RESTO" gaya stamp
+    `<rect x="-6.6" y="-9.2" width="13.2" height="4.8" rx=".5" fill="#fbf8f1" stroke="#1b1917" stroke-width=".55"/>` +
+    `<text x="0" y="-5.85" font-size="2.75" font-weight="900" letter-spacing=".06em" text-anchor="middle" fill="#1b1917">Resto</text>` +
+    // Kanopi bergaris kafe bertinta
+    `<path d="M-7.8 -.8H7.8L7.1 1.5H-7.1Z" fill="#fbf8f1" stroke="#1b1917" stroke-width=".48" stroke-linejoin="round"/>` +
+    `<rect x="-6.2" y="-.7" width="1.8" height="2.1" fill="#c83e1b"/>` +
+    `<rect x="-2.4" y="-.7" width="1.8" height="2.1" fill="#c83e1b"/>` +
+    `<rect x="1.4" y="-.7" width="1.8" height="2.1" fill="#c83e1b"/>` +
+    `<rect x="5.2" y="-.7" width="1.5" height="2.1" fill="#c83e1b"/>` +
+    // Jendela etalase & pintu bertinta
+    `<rect x="-4.5" y="1.8" width="4.8" height="3.1" fill="#f5d565" stroke="#1b1917" stroke-width=".45"/>` +
+    `<path d="M-3.5 2.4L-2.2 4.3" stroke="#fbf8f1" stroke-width=".5" stroke-linecap="square"/>` +
+    `<rect x="1.4" y="1.8" width="3" height="4.4" fill="#1b1917"/>` +
+    `<circle cx="2" cy="4.1" r=".32" fill="#f5d565"/>`
   );
 }
 
@@ -174,11 +229,11 @@ export function assetMotor(p = 'am') {
   );
 }
 
-export function assetHouse(p = 'ah') {
+export function assetHouse(p = 'ah', variant = 0) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -38 68 56" role="img" aria-label="Rumah penerima">` +
     defs(p) +
-    `<g transform="translate(0 4) scale(3.4)">${houseGroup(p)}</g>` +
+    `<g transform="translate(0 4) scale(3.4)">${houseGroup(p, variant)}</g>` +
     `</svg>`
   );
 }

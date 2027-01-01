@@ -1,5 +1,5 @@
 // Render popup order sebagai HTML murni.
-import { rupiah, escapeHtml } from './format.js?v=2';
+import { rupiah, escapeHtml } from './format.js?v=3';
 
 const GRADE_KEY =
   '<b>S</b> &ge; Rp2.000/menit &middot; <b>A</b> &ge; Rp1.500 &middot; <b>B</b> &ge; Rp1.100 &middot; <b>C</b> &lt; Rp1.100';
@@ -11,21 +11,22 @@ export function renderOffer(info) {
   const { order, index, total, grade, color, nowMinutes, nextMinutes, limit, gotCount } = info;
   const over = nextMinutes > limit;
   const timeLine = gotCount ? `${nowMinutes} \u2192 ${nextMinutes}` : `${nextMinutes}`;
+  const rate = order.minutes > 0 ? Math.round(order.v / order.minutes) : 0;
   return (
     `<div class="card-top"><div>` +
     `<small>Orderan masuk ${index + 1} dari ${total}</small>` +
     `<h2 id="cardTitle">${escapeHtml(order.f)}</h2>` +
-    `<p class="muted" style="margin-top:0">Ke rumah #${order.id}</p>` +
+    `<p class="muted card-sub">Ke rumah #${order.id}</p>` +
     `</div><span class="grade" style="background:${color}" aria-label="Grade ${grade}">${grade}</span></div>` +
     `<div class="stats">` +
     `<div class="stat"><span>Ongkir</span><b>${rupiah(order.v)}</b></div>` +
     `<div class="stat"><span>Waktu dari resto</span><b>${order.minutes} menit</b></div>` +
-    `<div class="stat"><span>Grade</span><b style="color:${color}">${grade}</b></div>` +
+    `<div class="stat"><span>Grade</span><b style="color:${color}">${grade}</b><small class="stat-sub">${rupiah(rate)}/menit</small></div>` +
     `<div class="stat wide${over ? ' over' : ''}"><span>Total waktu kalau diambil${over ? ' &mdash; tidak cukup' : ''}</span><b>${timeLine} menit / ${limit} menit</b></div>` +
     `</div>` +
     `<div class="grade-key">${GRADE_KEY}</div>` +
     (over
-      ? `<p class="muted" style="color:#c0262d;font-weight:700">Order ini tidak bisa diambil karena rutenya melewati batas ${limit} menit.</p>`
+      ? `<p class="offer-warn" role="alert">Order ini tidak bisa diambil karena rutenya melewati batas ${limit} menit.</p>`
       : '') +
     `<div class="row"><button id="no" type="button">Lewati</button>` +
     `<button id="yes" type="button" class="primary"${over ? ' disabled' : ''}>Ambil</button></div>` +
