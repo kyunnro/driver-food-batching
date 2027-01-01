@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Driver Food: Batching Orderan</title>
+  <meta name="description" content="Simulasi driver pesan antar makanan: popup order bergrade, batching rute, perbandingan DP Bitmask, Knapsack, Greedy, uji skalabilitas, dan visualisasi DP.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9431a'/%3E%3Ccircle cx='9' cy='22' r='4' fill='%232a2320'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%232a2320'/%3E%3Crect x='5' y='9' width='13' height='11' rx='3' fill='%23fff3d6'/%3E%3Crect x='17' y='13' width='11' height='7' rx='2' fill='%23ff9a62'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/ui/styles.css?v=2">
+</head>
+<body>
+  <div class="app">
+    <header class="head">
+      <div class="brand">
+        <h1>Driver Food</h1>
+        <p class="sub">Batching Orderan</p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Menu utama">
+        <button id="tabSim" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="panelSim">Simulasi</button>
+        <button id="tabExp" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panelExp" tabindex="-1">Eksperimen</button>
+        <button id="tabDp" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panelDp" tabindex="-1">DP</button>
+      </nav>
+      <span id="seedInfo" class="chip" title="Seed data acak"></span>
+    </header>
+
+    <main class="main">
+      <section id="panelSim" class="panel-sim" role="tabpanel" aria-labelledby="tabSim">
+        <div class="stage">
+          <svg id="map" viewBox="-7 -9 114 118" role="img" aria-label="Peta pengantaran"></svg>
+          <svg id="scene" viewBox="0 0 120 56" role="img" aria-label="Adegan serah paket" hidden></svg>
+        </div>
+
+        <aside class="side">
+          <div class="hud">
+            <span id="time">Waktu 0 / 45 menit</span>
+            <span id="money">Rp0</span>
+          </div>
+          <div class="bar" id="bar" role="progressbar" aria-label="Waktu shift terpakai" aria-valuemin="0" aria-valuemax="45" aria-valuenow="0">
+            <i id="fill"></i>
+          </div>
+
+          <p id="msg" class="msg" aria-live="polite"></p>
+
+          <div id="cardSlot" class="card-slot"></div>
+
+          <div class="start-row">
+            <label class="field" for="W">
+              <span>Lama shift</span>
+              <select id="W" aria-label="Lama shift">
+                <option value="30">30 menit</option>
+                <option value="45" selected>45 menit</option>
+                <option value="60">60 menit</option>
+              </select>
+            </label>
+            <button id="start" class="primary">Mulai terima order</button>
+          </div>
+          <div class="row controls">
+            <button id="spd" type="button">Kecepatan 1x</button>
+            <button id="skip" type="button">Lewati animasi</button>
+            <button id="snd" type="button">Suara: ya</button>
+          </div>
+          <p class="fine">Pilih order paling menguntungkan sebelum shift habis. Grade dihitung dari ongkir per menit.</p>
+
+          <div class="hist-block">
+            <div class="exp-head">
+              <h2 class="exp-title">Riwayat Skor</h2>
+              <button id="histClear" type="button">Hapus riwayat</button>
+            </div>
+            <div id="history"></div>
+          </div>
+        </aside>
+      </section>
+
+      <section id="panelExp" class="panel-page" role="tabpanel" aria-labelledby="tabExp" hidden>
+        <div class="exp-head">
+          <h2 class="exp-title">Eksperimen 30 Seed</h2>
+          <span class="chip">Seed 1&ndash;30</span>
+        </div>
+        <p class="sub" style="margin-bottom:8px">Bandingkan Greedy Rasio, Greedy Feasible, Knapsack 0/1, dan DP Bitmask: nilai ongkir dan median waktu eksekusi (ms) pada data acak berseed yang sama.</p>
+        <div class="start-row">
+          <label class="field" for="expW">
+            <span>Lama shift</span>
+            <select id="expW" aria-label="Lama shift eksperimen">
+              <option value="30">30 menit</option>
+              <option value="45" selected>45 menit</option>
+              <option value="60">60 menit</option>
+            </select>
+          </label>
+          <button id="expRun" class="primary" type="button">Jalankan eksperimen</button>
+          <button id="expCsv" type="button" disabled>Ekspor CSV</button>
+        </div>
+        <p id="expStatus" class="msg" aria-live="polite"></p>
+        <div id="expSummary"></div>
+        <div id="expTable" class="exp-wrap"></div>
+
+        <div class="scale-block">
+          <div class="exp-head">
+            <h2 class="exp-title">Uji Skalabilitas</h2>
+            <span class="chip">n = 6&ndash;16</span>
+          </div>
+          <p class="sub" style="margin-bottom:8px">Median waktu DP Bitmask, Greedy Feasible, dan Brute Force (hanya n &le; 9) terhadap jumlah order n. Skala sumbu y log10.</p>
+          <div class="row">
+            <button id="scaleRun" class="primary" type="button">Jalankan uji skalabilitas</button>
+            <button id="scaleCsv" type="button" disabled>Ekspor CSV skalabilitas</button>
+          </div>
+          <p id="scaleStatus" class="msg" aria-live="polite"></p>
+          <div id="scaleChart"></div>
+          <div id="scaleTable"></div>
+        </div>
+      </section>
+
+      <section id="panelDp" class="panel-page" role="tabpanel" aria-labelledby="tabDp" hidden>
+        <div class="exp-head">
+          <h2 class="exp-title">Visualisasi DP Bitmask</h2>
+          <span class="chip">4 order contoh</span>
+        </div>
+        <div class="dp-grid">
+          <div class="dp-left">
+            <div id="dpOrders"></div>
+            <div id="dpControls" class="row controls"></div>
+            <div id="dpStep" aria-live="polite"></div>
+          </div>
+          <div class="dp-right">
+            <div id="dpTable"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="pop" class="pop" hidden>
+    <div id="card" class="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle" tabindex="-1"></div>
+  </div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <script type="module" src="src/ui/app.js?v=2"></script>
+</body>
+</html>

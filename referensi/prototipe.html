@@ -1,0 +1,98 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Driver Food: Batching Orderan</title>
+<meta name="claude:search" content="Simulasi driver pesan antar makanan: terima atau lewati orderan bergrade dari popup, lihat animasi antar paket, lalu bandingkan dengan pilihan optimal Dynamic Programming.">
+<style>
+body{margin:0;padding:10px;background:#fff5ef;color:#2a2320;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.w{max-width:480px;margin:auto}h1{font-size:21px;margin:4px 0;color:#c93a14}
+.hud{display:flex;justify-content:space-between;font-weight:700}
+.bar{height:12px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;transition:width .4s,background .4s}
+svg{width:100%;background:#e9f3e1;border-radius:14px}
+button,select{font:inherit;font-weight:700;border:1px solid #e3cfc4;border-radius:12px;padding:11px 14px;background:#fff;color:#2a2320}
+button.p{background:#d9431a;border-color:#d9431a;color:#fff}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+#pop{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center}
+#card{touch-action:pan-y;background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto;box-sizing:border-box;animation:up .35s cubic-bezier(.22,1,.36,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.g{display:inline-block;width:46px;height:46px;border-radius:12px;color:#fff;font:900 26px/46px system-ui;text-align:center;float:right}
+.fl{animation:fl 1.2s forwards}@keyframes fl{to{transform:translateY(-9px);opacity:0}}
+table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #eee}td+td{text-align:right}
+.pt{border-left:6px solid;border-radius:10px;padding:9px 12px;margin:8px 0;background:#f6f6f6}.pt b.t{display:block;font-size:13px}.big{font-size:22px;font-weight:800}
+#hand{display:none;width:100%;font-size:19px}
+.bob{animation:bob .9s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="w">
+<h1>Driver Food</h1>
+<div class="hud"><span id="time"></span><span id="money"></span></div><div class="bar"><i id="fill"></i></div>
+<svg id="map" viewBox="-7 -9 114 118" aria-label="Peta antar"></svg>
+<p id="msg" aria-live="polite"></p>
+<svg id="scene" viewBox="0 0 120 56" style="display:none;margin-bottom:8px" aria-label="Adegan serah paket"></svg>
+<button id="hand" class="p">Serahkan paket</button>
+<div class="row"><select id="W" aria-label="Lama shift"><option value="30">30 menit</option><option value="45" selected>45 menit</option><option value="60">60 menit</option></select><button id="start" class="p">Mulai terima order</button></div>
+<div class="row"><button id="spd">Kecepatan 1x</button><button id="skip">Lewati animasi</button><button id="snd">Suara: ya</button></div>
+</div><div id="pop"><div id="card" role="dialog" aria-modal="true"></div></div>
+<script>
+const $=id=>document.getElementById(id),rp=n=>'Rp'+n.toLocaleString('id-ID');
+const FOOD=['Ayam geprek','Nasi goreng','Bakso urat','Es teh & roti bakar','Mie pedas','Sate ayam','Martabak','Soto ayam','Seblak','Nasi padang'];
+const HUB={x:50,y:50},P=o=>o||HUB,travel=(a,b)=>Math.ceil(Math.hypot(P(a).x-P(b).x,P(a).y-P(b).y)*.15),S=2;
+let orders=[],got=[],idx=0,W=45,speed=1,raf,done,mute=false,ac;
+function beep(...f){if(mute)return;try{ac=ac||new AudioContext();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.frequency.value=h;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
+function make(){const spot=[];for(const x of[5,25,75,95])for(const y of[8,30,52,74,94])spot.push({x,y});spot.sort(()=>Math.random()-.5);
+return FOOD.map((f,i)=>({...spot[i],id:i+1,f,v:(14+Math.floor(Math.random()*27))*500}))}
+function table(o){const n=o.length,T=new Float64Array((1<<n)*n).fill(Infinity),par=new Int8Array((1<<n)*n).fill(-1),best=new Float64Array(1<<n).fill(Infinity),end=[];best[0]=0;
+o.forEach((a,i)=>T[(1<<i)*n+i]=travel(0,a)+S);
+for(let m=1;m<1<<n;m++)for(let i=0;i<n;i++){const t=T[m*n+i];if(t==Infinity)continue;if(t<best[m]){best[m]=t;end[m]=i}
+for(let j=0;j<n;j++)if(!(m>>j&1)){const k=(m|1<<j)*n+j,u=t+travel(o[i],o[j])+S;if(u<T[k]){T[k]=u;par[k]=i}}}return{n,o,T,par,best,end}}
+function route(t,m){const r=[];let i=t.end[m];while(m){r.unshift(t.o[i]);const p=t.par[m*t.n+i];m^=1<<i;i=p}return r}
+const sum=r=>r.reduce((s,a)=>s+a.v,0),mask=r=>r.reduce((m,a)=>m|1<<a.id-1,0);
+function solve(t){let b=0,bv=0;for(let m=1;m<1<<t.n;m++){if(t.best[m]>W)continue;const v=sum(t.o.filter(a=>m>>a.id-1&1));if(v>bv||v==bv&&t.best[m]<t.best[b]){b=m;bv=v}}return b}
+function grade(a){const k=a.v/(travel(0,a)+S);return k>=2000?['S','#c93a14']:k>=1500?['A','#2e8b57']:k>=1100?['B','#2563a8']:['C','#777']}
+let T;
+function hud(t,money){$('time').textContent=`Waktu ${t} / ${W} menit`;$('money').textContent=rp(money);const f=$('fill'),p=t/W;f.style.width=Math.min(100,p*100)+'%';f.style.background=p<.6?'#2e8b57':p<.85?'#e0a100':'#d9431a'}
+const line=r=>'M50 50'+r.map(a=>`L${a.x} ${a.y}`).join('')
+const ball=(id,a,b)=>`<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+const DEFS='<defs>'+ball('skin','#ffe3cc','#e9a98a')+ball('or','#ff9a62','#c23a10')+ball('pu','#a785f5','#4b1fa8')+ball('te','#7fd6c8','#1f7f74')+ball('wall','#fff3d6','#e8bd7c')+'</defs>';
+const chibi=(shirt,hair)=>`<ellipse cy="13" rx="9" ry="2.5" fill="#0002"/><rect x="-6" y="1" width="12" height="12" rx="5" fill="url(#${shirt})"/><circle cy="-6" r="9" fill="url(#skin)"/><path d="M-9 -7Q-9 -18 1 -16Q10 -15 9 -6Q3 -12 -9 -7Z" fill="${hair}"/><circle cx="-3.3" cy="-5" r="1.3" fill="#2a1a14"/><circle cx="3.3" cy="-5" r="1.3" fill="#2a1a14"/><ellipse cx="-5.6" cy="-2" rx="1.8" ry="1" fill="#f77" opacity=".55"/><ellipse cx="5.6" cy="-2" rx="1.8" ry="1" fill="#f77" opacity=".55"/><path d="M-2.5 -1Q0 2 2.5 -1" fill="none" stroke="#7a3b2a" stroke-width=".9" stroke-linecap="round"/>`;
+function draw(runs=[]){let s=DEFS;for(const v of[15,40,60,85])s+=`<path d="M${v} -9V109M-7 ${v}H107" stroke="#fff" stroke-width="4"/>`;
+runs.forEach(q=>s+=`<path d="${line(q.r)}" fill="none" stroke="${q.c}" stroke-width="1.3" stroke-linejoin="round" opacity=".55"/>`);
+s+=`<rect x="43" y="43" width="14" height="14" rx="3" fill="#d9431a"/><text x="50" y="52" font-size="5" fill="#fff" text-anchor="middle">Resto</text>`;
+orders.forEach(a=>s+=`<g transform="translate(${a.x} ${a.y})"><ellipse cy="5.5" rx="6" ry="1.6" fill="#0002"/><rect x="-4.5" y="-2" width="9" height="7.5" rx="2" fill="url(#wall)"/><path d="M-6 -1Q0 -10 6 -1Q0 1 -6 -1Z" fill="url(#te)"/><rect x="-1.4" y="1.5" width="2.8" height="4" rx="1.2" fill="#8a5a3b"/><text y="9.5" font-size="4" text-anchor="middle">#${a.id}</text></g>`);
+runs.forEach((q,i)=>s+=`<g id="m${i}" transform="translate(50 50)"><ellipse cy="4" rx="7" ry="1.6" fill="#0003"/><circle cx="-3.5" cy="2" r="2.3" fill="#333"/><circle cx="4" cy="2" r="2.3" fill="#333"/><rect x="-8" y="-6" width="6" height="6" rx="1.8" fill="url(#${i?'pu':'or'})"/><rect x="-5" y="-2" width="11" height="4" rx="2" fill="url(#${i?'pu':'or'})"/><g transform="translate(1 -5) scale(.5)">${chibi(i?'pu':'or','#3b2418')}<path d="M-10 -7Q-9 -19 0 -18Q10 -18 10 -7Z" fill="url(#${i?'pu':'or'})"/></g></g>`);
+$('map').innerHTML=s+'<g id="fx"></g>'}
+function popup(){if(idx>=orders.length)return deliver();const a=orders[idx],t=T.best[mask([...got,a])],[g,c]=grade(a),now=got.length?T.best[mask(got)]:0;
+$('card').innerHTML=`<span class="g" style="background:${c}">${g}</span><small>Orderan masuk ${idx+1} dari ${orders.length}</small><h2 style="margin:4px 0">${a.f}</h2><p>Ke rumah #${a.id}<br>Ongkir <b>${rp(a.v)}</b><br>Kalau diambil, total waktu <b>${now} → ${t} menit</b>${t>W?' <b style="color:#c93a14">(tidak cukup)</b>':''}</p><div class="row"><button id="no">Lewati</button><button id="yes" class="p" ${t>W?'disabled':''}>Ambil</button></div><div class="row"><button id="go" ${got.length?'':'disabled'}>Antar sekarang</button></div>`;
+$('pop').style.display='flex';beep(523,784);
+$('yes').onclick=()=>{got.push(a);beep(660);hud(t,sum(got));idx++;popup()};$('no').onclick=()=>{idx++;popup()};$('go').onclick=deliver}
+function animate(runs,end){cancelAnimationFrame(raf);draw(runs);const q=runs.map(r=>{let at=HUB,t=0;return{stops:r.r.map(a=>{const from=at,d=travel(from===HUB?0:from,a)+S,s={from,a,t0:t,d};t+=d;at=a;return s}),total:t,n:0,money:0}});
+let clock=0,last,hold=false;const manual=runs.length==1;const max=Math.max(1,...q.map(x=>x.total));
+function frame(now){clock+=last?Math.min(50,now-last)/1000*5*speed:0;last=now;if(done)clock=max;
+q.forEach((x,i)=>{while(x.n<x.stops.length&&clock>=x.stops[x.n].t0+x.stops[x.n].d){if(manual&&!done&&!x.ok){clock=x.stops[x.n].t0+x.stops[x.n].d;hold=true;break}x.ok=false;const a=x.stops[x.n++].a;x.money+=a.v;if(!done){beep(660,880,1047);$('fx').insertAdjacentHTML('beforeend',`<g class="fl"><rect x="${a.x-2}" y="${a.y+1}" width="4" height="4" fill="#b7791f"/><text x="${Math.max(8,Math.min(92,a.x))}" y="${a.y-7}" font-size="5" font-weight="800" text-anchor="middle" fill="${runs[i].c}">+${rp(a.v)}</text></g>`)}}
+const s=x.stops[x.n];let p=x.stops.at(-1)?.a||HUB;if(s){const k=Math.max(0,(clock-s.t0)/s.d);p={x:s.from.x+(s.a.x-s.from.x)*k,y:s.from.y+(s.a.y-s.from.y)*k}}
+$('m'+i).setAttribute('transform',`translate(${p.x} ${p.y})`)});
+const main=q.at(-1);hud(Math.round(Math.min(clock,main.total)),main.money);
+if(hold){const a=q[0].stops[q[0].n].a;$('hand').style.display='block';$('map').style.display='none';$('scene').style.display='block';
+$('scene').innerHTML=DEFS+`<rect width="120" height="56" fill="#ffe9d6"/><rect y="42" width="120" height="14" fill="#d9b38c"/><rect x="82" y="6" width="26" height="38" rx="9" fill="url(#te)"/><g transform="translate(34 30) scale(1.3)">${chibi('or','#3b2418')}<path d="M-10 -7Q-9 -19 0 -18Q10 -18 10 -7Z" fill="url(#or)"/></g><g transform="translate(84 30) scale(1.3)">${chibi(['te','pu'][a.id%2],['#2b1b12','#6b3b1f','#1d1d28'][a.id%3])}</g><g class="bob"><rect x="52" y="30" width="14" height="12" rx="3" fill="#c98a4b"/><path d="M59 30V42" stroke="#fff2d0" stroke-width="2"/></g>`;
+$('msg').textContent=`Sampai di rumah #${a.id}. ${a.f} siap diserahkan!`;beep(880);$('hand').onclick=()=>{$('hand').style.display='none';$('scene').style.display='none';$('map').style.display='';q[0].ok=true;hold=false;last=0;$('msg').textContent='Terima kasih! Lanjut jalan...';raf=requestAnimationFrame(frame)};return}
+if(clock<max)raf=requestAnimationFrame(frame);else{$('hand').style.display='none';$('scene').style.display='none';$('map').style.display='';end()}}
+done=false;raf=requestAnimationFrame(frame)}
+function deliver(){$('pop').style.display='none';if(!got.length){$('msg').textContent='Semua order dilewati. Coba lagi.';$('start').disabled=false;return}
+const mine=route(T,mask(got));$('msg').textContent='Mengantar paket...';beep(300,450,600);
+animate([{r:mine,c:'#d9431a'}],()=>conclude(mine))}
+function conclude(mine){const best=route(T,solve(T)),gap=sum(best)-sum(mine),mt=T.best[mask(mine)],bt=T.best[mask(best)];beep(523,659,784,1047);
+const way=r=>'Resto → '+r.map(a=>'#'+a.id).join(' → '),add=r=>r.map(a=>rp(a.v)).join(' + ')+' = <b>'+rp(sum(r))+'</b>';
+const mins=r=>r.map((a,i)=>travel(i?r[i-1]:0,a)+S).join(' + ')+' = '+T.best[mask(r)]+' menit';
+const pt=(c,t,v)=>`<div class="pt" style="border-color:${c}"><b class="t" style="color:${c}">${t}</b>${v}</div>`;
+const only=(x,y)=>x.filter(a=>!y.includes(a)).map(a=>`#${a.id} ${a.f} (${rp(a.v)})`).join('<br>')||'Tidak ada';
+const block=(n,c,r)=>`<h3 style="color:${c};margin:14px 0 4px">${n}</h3>`+pt(c,'Rute',way(r))+pt(c,'Uang',add(r))+pt(c,'Waktu',mins(r));
+$('card').innerHTML=`<h2 style="margin-top:0">${gap>0?'Masih bisa lebih untung!':'Hebat, sudah paling untung!'}</h2>`+pt('#d9431a',`Kamu: ${mine.length} order, ${mt} menit`,`<span class="big">${rp(sum(mine))}</span>`)+pt('#6b2fd6',`Terbaik (DP): ${best.length} order, ${bt} menit`,`<span class="big">${rp(sum(best))}</span>`)+pt(gap>0?'#b45309':'#2e8b57','Selisih',`<span class="big">${rp(gap)}</span>`)+(gap>0?pt('#2e8b57','Seharusnya diambil',only(best,mine))+pt('#c0262d','Sebaiknya dilewati',only(mine,best)):'')+block('Hitungan rutemu','#d9431a',mine)+block('Hitungan rute terbaik','#6b2fd6',best)+`<div class="row"><button id="dual" class="p">Adu animasi</button><button id="close">Tutup</button></div>`;
+$('pop').style.display='flex';$('start').disabled=false;$('start').textContent='Main lagi';
+$('close').onclick=()=>$('pop').style.display='none';
+$('dual').onclick=()=>{$('pop').style.display='none';$('start').disabled=true;$('msg').textContent='Ungu: DP. Oranye: kamu.';animate([{r:mine,c:'#d9431a'},{r:best,c:'#6b2fd6'}],()=>conclude(mine))}}
+function reset(){cancelAnimationFrame(raf);$('hand').style.display='none';$('scene').style.display='none';$('map').style.display='';orders=make();got=[];idx=0;W=+$('W').value;T=table(orders);$('pop').style.display='none';draw();hud(0,0)}
+$('start').onclick=()=>{reset();$('start').disabled=true;$('msg').textContent='';popup()};
+$('W').onchange=()=>{reset();$('start').disabled=false};
+$('spd').onclick=e=>{speed=speed==1?2:1;e.target.textContent=`Kecepatan ${speed}x`};
+$('skip').onclick=()=>{done=true;if($('hand').style.display=='block')$('hand').onclick()};
+let sx=null;$('card').onpointerdown=e=>sx=e.target.closest('button')?null:e.clientX;$('card').onpointerup=e=>{if(sx==null)return;const d=e.clientX-sx;sx=null;const b=$(d>60?'yes':d<-60?'no':'');if(b&&!b.disabled)b.click()};$('snd').onclick=e=>{mute=!mute;e.target.textContent='Suara: '+(mute?'tidak':'ya')};
+reset();$('msg').textContent='Ambil orderan paling menguntungkan sebelum shift habis.';
+</script></body></html>

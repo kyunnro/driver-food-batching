@@ -1,0 +1,11 @@
+{
+  "name": "driver-food-batching",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulasi driver pesan antar: batching order dengan DP Bitmask, Knapsack, dan Greedy.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python -m http.server"
+  }
+}

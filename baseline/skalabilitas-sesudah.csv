@@ -1,0 +1,7 @@
+ukuran_n,jumlah_seed,shift_menit,median_putaran,dp_median_ms,greedy_feasible_median_ms,brute_force_median_ms,batas_brute_force_n,cocok_dp_brute_force
+6,3,45,3,0.101,0.161,0.391,9,ya
+8,3,45,3,0.451,0.376,0.917,9,ya
+10,3,45,3,2.362,0.582,,9,
+12,3,45,3,13.308,0.551,,9,
+14,3,45,3,71.207,1.253,,9,
+16,3,45,3,371.075,2.317,,9,
