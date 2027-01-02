@@ -16,10 +16,14 @@ import {
   EXPERIMENT_SEEDS,
   runScaling,
   scalingCSV,
+  buildDuel,
+  DUEL_OPPONENTS,
+  DUEL_DEFAULT,
+  normalizeOpponent,
 } from '../core/index.js?v=4';
 import { rupiah } from './format.js?v=4';
 import { renderOffer } from './offer-view.js?v=4';
-import { renderConclusion } from './conclusion-view.js?v=4';
+import { renderConclusion, duelRowHtml } from './conclusion-view.js?v=4';
 import {
   renderExperimentSummary,
   renderExperimentTable,
@@ -270,6 +274,7 @@ function stopAnim() {
     anim = null;
     a.cancel();
   }
+  hideDuelLegend();
   if (cleanupConfetti) {
     try {
       cleanupConfetti();
@@ -801,8 +806,33 @@ function showConclusion() {
     });
     els.history.innerHTML = renderHistory(history);
   }
+  // Pilihan lawan Adu animasi: Greedy, Greedy Feasible, Knapsack, DP (default DP).
+  // Semua memakai tabel (seed, order, shift) yang sama; skor & riwayat tetap dari DP.
+  const duelMine = buildDuel(table, W, got, DUEL_DEFAULT).mine;
+  const duelOpponents = DUEL_OPPONENTS.map((o) => buildDuel(table, W, got, o.id).opponent);
+  let selectedOpponent = DUEL_DEFAULT;
+  const duelData = { selected: selectedOpponent, mine: duelMine, opponents: duelOpponents };
+
   els.card.className = 'card conc';
-  els.card.innerHTML = renderConclusion(c, mineB, bestB);
+  els.card.innerHTML = renderConclusion(c, mineB, bestB, duelData);
+
+  const bindDuelPicker = () => {
+    const rowsEl = $('duelCouriers');
+    const opts = [...els.card.querySelectorAll('.duel-opt')];
+    for (const btn of opts) {
+      btn.onclick = () => {
+        selectedOpponent = normalizeOpponent(btn.dataset.opp);
+        const chosen = duelOpponents.find((o) => o.id === selectedOpponent) || duelOpponents[duelOpponents.length - 1];
+        for (const b of opts) {
+          const on = b.dataset.opp === selectedOpponent;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
+        if (rowsEl) rowsEl.innerHTML = duelRowHtml(duelMine, W) + duelRowHtml(chosen, W);
+      };
+    }
+  };
+  bindDuelPicker();
   // Jika pemain sedang di tab Eksperimen, jangan munculkan popup di atas tab; tampilkan saat kembali ke Simulasi.
   // Desktop: pastikan kartu berada di dalam #pop (dialog lebar dua kolom), bukan slot inline.
   if (!els.panelSim.hidden) {
@@ -813,7 +843,7 @@ function showConclusion() {
   els.start.textContent = 'Main lagi';
   els.msg.textContent =
     c.gap > 0 ? 'Masih ada rute yang lebih untung. Lihat rinciannya.' : 'Pilihanmu sudah optimal!';
-  $('dual').onclick = () => startDual(c);
+  $('dual').onclick = () => startDual(c, selectedOpponent);
   $('retrySame').onclick = () => {
     closePop();
     pendingSeed = currentSeed;
@@ -861,22 +891,43 @@ async function copySeedLink() {
   els.msg.textContent = ok ? `Link seed ${currentSeed} disalin.` : `Link seed: ${link}`;
 }
 
-function startDual(c) {
+/** Hapus legenda kurir di atas peta (saat dual selesai / batal). */
+function hideDuelLegend() {
+  const el = document.getElementById('duelLegend');
+  if (el) el.remove();
+}
+
+/** Legenda selama Adu animasi: nama, warna, ongkir, waktu tiap kurir; tandai lewat batas. */
+function showDuelLegend(duel) {
+  hideDuelLegend();
+  const stage = els.map.parentElement || els.map.closest('.stage');
+  if (!stage) return;
+  const div = document.createElement('div');
+  div.id = 'duelLegend';
+  div.className = 'duel-legend';
+  div.setAttribute('role', 'status');
+  div.innerHTML = duelRowHtml(duel.mine, W) + duelRowHtml(duel.opponent, W);
+  stage.appendChild(div);
+}
+
+function startDual(c, opponentId = DUEL_DEFAULT) {
   closePop();
   els.cardSlot.innerHTML = '';
   els.cardSlot.hidden = true;
   phase = 'dual';
   els.start.disabled = true;
-  els.msg.textContent = 'Ungu: DP. Oranye: kamu.';
+  // Lawan dipilih dari solver yang sudah ada pada tabel (seed, order, shift) yang sama.
+  const duel = buildDuel(table, W, got, opponentId);
+  els.msg.textContent = `Oranye: kamu. ${duel.opponent.label}: lawanmu.`;
   beep(300, 450, 600);
-  const bestRoute = route(table, solveDP(table, W));
   animate(
     [
-      { route: c.mine.route, color: '#d9431a' },
-      { route: bestRoute, color: '#6b2fd6' },
+      { route: duel.mine.route, color: duel.mine.color },
+      { route: duel.opponent.route, color: duel.opponent.color },
     ],
     () => showConclusion(),
   );
+  showDuelLegend(duel);
 }
 
 /* ---------- Tombol global ---------- */
