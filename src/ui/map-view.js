@@ -1,11 +1,84 @@
 // Penggambar peta SVG dengan aset chibi: kartografi bersih, rumah, resto, motor+boks, dan sinkronisasi rute.
-import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=4';
+import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=5';
 
 const PREFIX = 'm';
 const ROADS = [15, 40, 60, 85];
 
+// Blok tanah (kotak) peta; rumah diletakkan di tengah blok agar tidak keluar kotak.
+const LOT_XS = [
+  [-7, 11.2],
+  [18.8, 36.2],
+  [43.8, 56.2],
+  [63.8, 81.2],
+  [88.8, 107],
+];
+const LOT_YS = [
+  [-9, 11.2],
+  [18.8, 36.2],
+  [43.8, 56.2],
+  [63.8, 81.2],
+  [88.8, 109],
+];
+const COL_CENTERS = LOT_XS.map(([a, b]) => (a + b) / 2);
+const ROW_CENTERS = LOT_YS.map(([a, b]) => (a + b) / 2);
+export const LOT_BOUNDS = Object.freeze({
+  xs: Object.freeze(LOT_XS.map((p) => Object.freeze([...p]))),
+  ys: Object.freeze(LOT_YS.map((p) => Object.freeze([...p]))),
+});
+export const HOUSE_SCALE = 0.78;
+// Pusat vertikal gambar rumah + label + kemungkinan centang (satuan lokal houseGroup):
+// bounds -9.1..11.6 -> 1.25. Menjaga centang tetap di dalam kotak setelah rumah terkirim.
+const HOUSE_CENTER_Y = 1.25;
+// Kaki/ambang pintu rumah (lokal y=5.9) dipakai sebagai titik jangkar rute & kurir.
+const HOUSE_DOOR_Y = 5.9;
+// Ukuran lokal gambar rumah + label + centang: tinggi 20.7 (-9.1..11.6), lebar 14.6 (-6.5..8.1).
+const LOCAL_H = 20.7;
+const LOCAL_W = 14.6;
+const MARGIN = 0.5; // jarak aman dari garis kotak
+
+function nearestIndex(v, centers) {
+  let bi = 0;
+  let bd = Infinity;
+  for (let i = 0; i < centers.length; i++) {
+    const d = Math.abs(v - centers[i]);
+    if (d < bd) {
+      bd = d;
+      bi = i;
+    }
+  }
+  return bi;
+}
+
+/**
+ * Posisi gambar rumah di tengah blok kotak:
+ * { cx, cy (tengah blok), tx, ty (translate rumah), scale }.
+ * Skala menyesuaikan tinggi blok: baris tengah (blok pendek 12.4) memakai rumah lebih kecil
+ * agar rumah + label + centang tetap muat di dalam kotak.
+ */
+export function housePlacement(order) {
+  const ci = nearestIndex(order.x, COL_CENTERS);
+  const ri = nearestIndex(order.y, ROW_CENTERS);
+  const cx = COL_CENTERS[ci];
+  const cy = ROW_CENTERS[ri];
+  const [x0, x1] = LOT_XS[ci];
+  const [y0, y1] = LOT_YS[ri];
+  const fitH = (y1 - y0 - 2 * MARGIN) / LOCAL_H;
+  const fitW = (x1 - x0 - 2 * MARGIN) / LOCAL_W;
+  const scale = Math.max(0.3, Math.min(HOUSE_SCALE, fitH, fitW));
+  return { cx, cy, scale, tx: cx, ty: cy - HOUSE_CENTER_Y * scale };
+}
+
+/** Titik jangkar di depan pintu rumah (tengah blok + kaki rumah) untuk rute, kurir, +Rp, kilau. */
+export function mapPoint(order) {
+  const { cx, cy, scale } = housePlacement(order);
+  return { x: cx, y: cy + (HOUSE_DOOR_Y - HOUSE_CENTER_Y) * scale };
+}
+
 function line(route) {
-  return 'M50 50' + route.map((a) => `L${a.x} ${a.y}`).join('');
+  return 'M50 50' + route.map((a) => {
+    const p = mapPoint(a);
+    return `L${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+  }).join('');
 }
 
 function rp(n) {
@@ -51,20 +124,8 @@ function bushSvg(x, y, s = 1) {
 
 function drawTerrain() {
   // Kartografi editorial hangat (Apple Maps / dispatch utility)
-  const xs = [
-    [-7, 11.2],
-    [18.8, 36.2],
-    [43.8, 56.2],
-    [63.8, 81.2],
-    [88.8, 107],
-  ];
-  const ys = [
-    [-9, 11.2],
-    [18.8, 36.2],
-    [43.8, 56.2],
-    [63.8, 81.2],
-    [88.8, 109],
-  ];
+  const xs = LOT_XS;
+  const ys = LOT_YS;
   let s = `<rect x="-7" y="-9" width="114" height="118" fill="#f1ede5"/>`;
   xs.forEach(([x0, x1], xi) => {
     ys.forEach(([y0, y1], yi) => {
@@ -218,14 +279,16 @@ export function drawMap(svg, orders, runs = [], state = null) {
     if (!q.route.length) return;
     s += `<path class="route-line" d="${line(q.route)}" fill="none" stroke="${q.color}" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3.2 2.1" opacity=".9"/>`;
     q.route.forEach((a) => {
-      s += `<circle cx="${a.x}" cy="${a.y}" r="3.4" fill="none" stroke="${q.color}" stroke-width=".6" opacity=".4"/>`;
+      const p = mapPoint(a);
+      s += `<circle cx="${p.x}" cy="${p.y}" r="3.4" fill="none" stroke="${q.color}" stroke-width=".6" opacity=".4"/>`;
     });
   });
 
   // Landmark Resto pusat
   s += `<g transform="translate(50 50) scale(1.08)">${restoGroup(PREFIX)}</g>`;
 
-  // Rumah penerima dengan variasi warna atap + pill #id bersih & indikator status tawaran
+  // Rumah penerima: ditempatkan di tengah blok kotak, diskala agar rumah + label muat di dalam kotak.
+  // Variasi warna atap + pill #id bersih & indikator status tawaran tetap dipertahankan.
   let activePill = '';
   const activeAccent = state?.over ? '#b8292f' : '#c9461d';
   orders.forEach((a) => {
@@ -244,6 +307,7 @@ export function drawMap(svg, orders, runs = [], state = null) {
     const roofVariant = ((a.id % 5) + 5) % 5;
     const houseSvg = roofVariant === 0 ? houseGroup(PREFIX) : houseGroup(PREFIX, roofVariant);
     const labelW = String(a.id).length > 1 ? 8.6 : 6.6;
+    const { tx, ty, scale } = housePlacement(a);
 
     const pillFill = isActive ? activeAccent : '#ffffff';
     const pillStroke = isActive ? activeAccent : isTaken ? '#c9461d' : '#cfc7ba';
@@ -260,7 +324,7 @@ export function drawMap(svg, orders, runs = [], state = null) {
       : '';
 
     s +=
-      `<g class="${classes.join(' ')}" data-id="${a.id}" transform="translate(${a.x} ${a.y}) scale(1.12)"${isSkipped ? ' opacity=".46"' : ''}>` +
+      `<g class="${classes.join(' ')}" data-id="${a.id}" transform="translate(${tx} ${ty}) scale(${scale})"${isSkipped ? ' opacity=".46"' : ''}>` +
       targetRing +
       houseSvg +
       stopBadge +
@@ -272,8 +336,9 @@ export function drawMap(svg, orders, runs = [], state = null) {
       const orderInfo = state.activeOrder || a;
       const text = `#${a.id} · ${rp(orderInfo.v)}`;
       const pillW = Math.max(19, text.length * 1.58 + 3.4);
-      const px = Math.max(8, Math.min(92, a.x));
-      const py = Math.max(-5, a.y - 11.5);
+      const pp = mapPoint(a);
+      const px = Math.max(8, Math.min(92, pp.x));
+      const py = Math.max(-6.5, pp.y - 13);
       activePill =
         `<g class="house-offer-pill" transform="translate(${px.toFixed(2)} ${py.toFixed(2)})">` +
         `<rect x="${(-pillW / 2).toFixed(2)}" y="-2.5" width="${pillW.toFixed(2)}" height="5" rx="2.2" fill="#ffffff" stroke="${activeAccent}" stroke-width=".55"/>` +
@@ -335,11 +400,12 @@ export function spawnSmoke(svg, x, y, color = '#c9b8aa') {
 export function spawnFloat(svg, order, text, color) {
   const fx = svg.querySelector('#fx');
   if (!fx) return;
-  const x = Math.max(8, Math.min(92, order.x));
+  const p = mapPoint(order);
+  const x = Math.max(8, Math.min(92, p.x));
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'fl');
   g.innerHTML =
-    `<text x="${x}" y="${order.y - 10}" font-size="5" font-weight="800" text-anchor="middle" fill="${color}" stroke="#ffffff" stroke-width=".9" paint-order="stroke">${text}</text>`;
+    `<text x="${x}" y="${(p.y - 11).toFixed(2)}" font-size="5" font-weight="800" text-anchor="middle" fill="${color}" stroke="#ffffff" stroke-width=".9" paint-order="stroke">${text}</text>`;
   fx.appendChild(g);
   setTimeout(() => g.remove(), 1300);
 }
@@ -375,13 +441,14 @@ export function markDelivered(svg, id) {
 export function spawnSpark(svg, order, color) {
   const fx = svg.querySelector('#fx');
   if (!fx) return;
+  const p = mapPoint(order);
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'spark');
   for (let k = 0; k < 6; k++) {
     const ang = (Math.PI * 2 * k) / 6;
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', (order.x + Math.cos(ang) * 6).toFixed(2));
-    c.setAttribute('cy', (order.y + Math.sin(ang) * 4).toFixed(2));
+    c.setAttribute('cx', (p.x + Math.cos(ang) * 6).toFixed(2));
+    c.setAttribute('cy', (p.y + Math.sin(ang) * 4).toFixed(2));
     c.setAttribute('r', '1.1');
     c.setAttribute('fill', color);
     g.appendChild(c);

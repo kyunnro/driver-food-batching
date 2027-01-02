@@ -20,23 +20,23 @@ import {
   DUEL_OPPONENTS,
   DUEL_DEFAULT,
   normalizeOpponent,
-} from '../core/index.js?v=4';
-import { rupiah } from './format.js?v=4';
-import { renderOffer } from './offer-view.js?v=4';
-import { renderConclusion, duelRowHtml } from './conclusion-view.js?v=4';
+} from '../core/index.js?v=5';
+import { rupiah } from './format.js?v=5';
+import { renderOffer } from './offer-view.js?v=5';
+import { renderConclusion, duelRowHtml } from './conclusion-view.js?v=5';
 import {
   renderExperimentSummary,
   renderExperimentTable,
   experimentCaption,
-} from './experiment-view.js?v=4';
-import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=4';
-import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=4';
-import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=4';
-import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered } from './map-view.js?v=4';
-import { beep, setMuted, isMuted } from './sound.js?v=4';
-import { DUR } from '../anim/motion.js?v=4';
-import { handoffScene } from '../anim/scene.js?v=4';
-import { launchConfetti } from '../anim/confetti.js?v=4';
+} from './experiment-view.js?v=5';
+import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=5';
+import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=5';
+import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=5';
+import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered, mapPoint } from './map-view.js?v=5';
+import { beep, setMuted, isMuted } from './sound.js?v=5';
+import { DUR } from '../anim/motion.js?v=5';
+import { handoffScene } from '../anim/scene.js?v=5';
+import { launchConfetti } from '../anim/confetti.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -336,9 +336,10 @@ async function runSingle(c, routeOrders) {
 
   for (const a of routeOrders) {
     if (c.cancelled) return;
-    const from = prev || HUB;
+    const from = prev ? mapPoint(prev) : HUB;
+    const to = mapPoint(a);
     const leg = serviceTime(prev, a);
-    if (Math.abs(a.x - from.x) > 0.5) dir = a.x > from.x ? 1 : -1;
+    if (Math.abs(to.x - from.x) > 0.5) dir = to.x > from.x ? 1 : -1;
 
     // 1) Berangkat: motor memantul kecil + asap 3 bulatan (300 ms)
     els.msg.textContent = 'Mengantar paket...';
@@ -356,15 +357,15 @@ async function runSingle(c, routeOrders) {
     // 2) Jalan: ikuti rute dengan rAF, motor menghadap arah jalan
     const legStart = clock;
     await tween(c, leg * 200, (p) => {
-      const x = from.x + (a.x - from.x) * p;
-      const y = from.y + (a.y - from.y) * p;
+      const x = from.x + (to.x - from.x) * p;
+      const y = from.y + (to.y - from.y) * p;
       moveCourier(els.map, 0, x, y, dir);
       clock = legStart + leg * p;
       hud(clock, shownMoney);
     });
     if (c.cancelled) return;
     clock = legStart + leg;
-    moveCourier(els.map, 0, a.x, a.y, dir);
+    moveCourier(els.map, 0, to.x, to.y, dir);
     hud(clock, shownMoney);
 
     // 3) Sampai: adegan serah tampil otomatis (600 ms; 2x -> 300 ms; reduced-motion: diam, durasi sama).
@@ -415,10 +416,11 @@ async function runDual(c, runs) {
     let t = 0;
     let dir = 1;
     const stops = r.route.map((a) => {
-      const from = prev || HUB;
-      if (Math.abs(a.x - from.x) > 0.5) dir = a.x > from.x ? 1 : -1;
+      const from = prev ? mapPoint(prev) : HUB;
+      const to = mapPoint(a);
+      if (Math.abs(to.x - from.x) > 0.5) dir = to.x > from.x ? 1 : -1;
       const d = serviceTime(prev, a);
-      const s = { prev, a, from, t0: t, d, dir };
+      const s = { prev, a, from, to, t0: t, d, dir };
       t += d;
       prev = a;
       return s;
@@ -460,12 +462,12 @@ async function runDual(c, runs) {
       let d = 1;
       if (s) {
         const k = Math.max(0, Math.min(1, (clock - s.t0) / s.d));
-        px = s.from.x + (s.a.x - s.from.x) * k;
-        py = s.from.y + (s.a.y - s.from.y) * k;
+        px = s.from.x + (s.to.x - s.from.x) * k;
+        py = s.from.y + (s.to.y - s.from.y) * k;
         d = s.dir;
       } else if (lastS) {
-        px = lastS.a.x;
-        py = lastS.a.y;
+        px = lastS.to.x;
+        py = lastS.to.y;
         d = lastS.dir;
       } else {
         px = HUB.x;

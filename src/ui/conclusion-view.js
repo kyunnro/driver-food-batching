@@ -1,7 +1,7 @@
 // Render kesimpulan berwarna sebagai string HTML (murni, bisa diuji tanpa DOM).
 // Warna mengikuti AGENTS.md: hasilmu oranye, terbaik ungu, selisih, saran hijau/merah.
-import { rupiah, escapeHtml } from './format.js?v=4';
-import { formatScore } from './history.js?v=4';
+import { rupiah, escapeHtml } from './format.js?v=5';
+import { formatScore } from './history.js?v=5';
 import { DUEL_OPPONENTS, DUEL_DEFAULT, PLAYER_COLOR } from '../core/duel.js?v=2';
 
 const C = {

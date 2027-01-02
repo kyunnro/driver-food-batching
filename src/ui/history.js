@@ -1,6 +1,6 @@
 // Riwayat skor per seed & shift di localStorage, dibungkus try/catch agar aman
 // saat penyimpanan diblokir / penuh / mode privat.
-import { escapeHtml } from './format.js?v=4';
+import { escapeHtml } from './format.js?v=5';
 
 export const HISTORY_KEY = 'driverFood.history.v1';
 export const HISTORY_LIMIT = 50;

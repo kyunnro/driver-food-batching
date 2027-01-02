@@ -1,5 +1,5 @@
 // Render tab Eksperimen (string HTML murni, tanpa DOM).
-import { rupiah, escapeHtml } from './format.js?v=4';
+import { rupiah, escapeHtml } from './format.js?v=5';
 
 const ALGOS = [
   {

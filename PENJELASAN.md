@@ -87,12 +87,13 @@ src/anim/                  Aset & animasi
   motion.js                DUR (durasi animasi), PACKAGE_BOB_MS
   confetti.js              Konfeti deterministik
 
-tests/                     node --test (105 tes, semua lulus)
+tests/                     node --test (109 tes, semua lulus)
   core.test.js             Model, DP vs brute force 200 seed, Knapsack, Greedy, kesimpulan
   anim.test.js             Durasi, aset, adegan, konfeti, CSS, antar otomatis & skip
   experiment.test.js       Runner eksperimen, median, CSV 21 kolom, render
   ui.test.js               Statika halaman, render offer/kesimpulan, format, escape HTML
   ui-layout.test.js        Statika layout desktop/mobile, kartu order inline, kesimpulan 2 kolom, tabel DP
+  map-layout.test.js       Rumah + label + centang muat di dalam kotak blok peta (skala per tinggi blok)
   duel.test.js             Pilihan lawan adu animasi (Greedy/Greedy Feasible/Knapsack/DP), buildDuel, legenda & tanda lewat batas
   features.test.js         Greedy Feasible, avgGapFeasible, skalabilitas, DP view, saran, skor, riwayat
 
@@ -294,7 +295,7 @@ Gaya: chibi kepala besar (≈2,5 kepala), gradien radial clay 3D, pipi merona, b
 
 ## 14. Pengujian (`tests/`, `node --test`)
 
-Jumlah saat ini: **105 tes, 94 lulus**. Cakupan:
+Jumlah saat ini: **109 tes, 94 lulus**. Cakupan:
 
 - **core.test.js**: determinisme rng; `travel`/`serviceTime`; grade; `makeOrders`; konsistensi `best[]`/`par`; DP == brute force 200 seed (n ≤ 8); DP 10 order 200 seed tak lewat W; W kecil → mask 0; Knapsack/Greedy ≤ DP bila rute muat; `conclude`; `actualMinutes`; edge case.
 - **anim.test.js**: durasi animasi, CSS popup/konfeti/reduced-motion, aset chibi, adegan serah paket, konfeti, peta, urutan durasi di `app.js`, **antar otomatis** (tanpa tombol Serahkan paket, `wait(c, DUR.handoff)`, uang tidak ditunggu, `markDelivered` centang, skip → `c.finish()` tanpa adegan, wait tidak bergantung reduce).
@@ -337,4 +338,4 @@ Aturan fase dari `AGENTS.md`: tiap fase selesai hanya jika `node --test` lulus d
 4. **Uji Skalabilitas**: klik **Jalankan uji skalabilitas**, tunjukkan progres per n, grafik SVG log10 lebar penuh (DP naik tajam, Greedy Feasible landai, Brute Force hanya n ≤ 9), tabel "DP = BF? ya", lalu ekspor CSV.
 5. **Tab DP**: kiri = langkah (mask biner, himpunan order, transisi i→j, nilai lama → baru, sorotan "MELEWATI BATAS"), kanan = tabel lengkap T[mask,i] + best + end + penjelasan; tekan **Putar** sampai langkah akhir menampilkan rekonstruksi rute lewat `par`.
 6. **Tampilan mobile 360px**: satu kolom, kartu order bottom sheet, tab bisa digeser keyboard; screenshot bukti ada di `screenshots/`.
-7. **Bukti pendukung**: `node --test` (105 tes lulus), `TEMUAN.md`, `baseline/*.csv`, `PENJELASAN.md` ini.
+7. **Bukti pendukung**: `node --test` (109 tes lulus), `TEMUAN.md`, `baseline/*.csv`, `PENJELASAN.md` ini.

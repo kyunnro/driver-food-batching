@@ -1,5 +1,5 @@
 // Adegan dekat serah paket (kamera diam, potong langsung tanpa zoom/putar).
-import { defs, figure, pkgGroup, RECIPIENTS } from './chibi.js?v=4';
+import { defs, figure, pkgGroup, RECIPIENTS } from './chibi.js?v=5';
 
 function rp(n) {
   return 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
