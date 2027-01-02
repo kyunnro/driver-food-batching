@@ -1,7 +1,7 @@
 // Render kesimpulan berwarna sebagai string HTML (murni, bisa diuji tanpa DOM).
 // Warna mengikuti AGENTS.md: hasilmu oranye, terbaik ungu, selisih, saran hijau/merah.
-import { rupiah, escapeHtml } from './format.js?v=3';
-import { formatScore } from './history.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=4';
+import { formatScore } from './history.js?v=4';
 
 const C = {
   mine: '#d9431a',
@@ -198,13 +198,15 @@ export function renderConclusion(conclusion, mineBreak, bestBreak) {
   const pct = Math.max(0, Math.min(100, Number.isFinite(score) ? score : 0));
   const gaugeColor = gap === 0 ? C.green : pct >= 75 ? C.blue : C.amber;
 
-  let html = `<h2 id="cardTitle" class="conc-title">${
-    gap > 0 ? 'Masih bisa lebih untung!' : 'Hebat, sudah paling untung!'
-  }</h2>`;
+  let html =
+    `<h2 id="cardTitle" class="conc-title">${
+      gap > 0 ? 'Masih bisa lebih untung!' : 'Hebat, sudah paling untung!'
+    }</h2>` +
+    `<p class="conc-sub">Bandingkan rute pilihanmu dengan rute optimal DP Bitmask pada seed &amp; shift yang sama.</p>`;
   html +=
     `<div class="conc-gauge" role="img" aria-label="Pencapaian ${formatScore(score)} dari hasil optimal DP">` +
     `<div class="conc-gauge-head">` +
-    `<span><b style="color:${C.mine}">${rupiah(mine.value)}</b> <span class="muted">vs</span> <b style="color:${C.best}">${rupiah(best.value)}</b></span>` +
+    `<span><span class="muted">Hasilmu</span> <b style="color:${C.mine}">${rupiah(mine.value)}</b> <span class="muted">dari optimal DP</span> <b style="color:${C.best}">${rupiah(best.value)}</b></span>` +
     `<b class="conc-gauge-pct" style="color:${gaugeColor}">${formatScore(score)}</b>` +
     `</div>` +
     `<div class="score-bar-track"><div class="score-bar-fill" style="width:${pct.toFixed(1)}%;background:${gaugeColor}"></div></div>` +

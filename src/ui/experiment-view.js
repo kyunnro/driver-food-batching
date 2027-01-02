@@ -1,11 +1,31 @@
 // Render tab Eksperimen (string HTML murni, tanpa DOM).
-import { rupiah, escapeHtml } from './format.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=4';
 
 const ALGOS = [
-  { key: 'greedy', label: 'Greedy Rasio', color: '#b45309' },
-  { key: 'greedyFeasible', label: 'Greedy Feasible', color: '#0f766e' },
-  { key: 'knapsack', label: 'Knapsack 0/1', color: '#2563a8' },
-  { key: 'dp', label: 'DP Bitmask', color: '#6b2fd6' },
+  {
+    key: 'greedy',
+    label: 'Greedy Rasio',
+    color: '#b45309',
+    sub: 'Ambil rasio Rp/menit tertinggi, tanpa cek rute gabungan',
+  },
+  {
+    key: 'greedyFeasible',
+    label: 'Greedy Feasible',
+    color: '#0f766e',
+    sub: 'Urut rasio tertinggi, hanya ambil jika rute muat',
+  },
+  {
+    key: 'knapsack',
+    label: 'Knapsack 0/1',
+    color: '#2563a8',
+    sub: 'Maksimalkan ongkir pakai waktu dari resto saja',
+  },
+  {
+    key: 'dp',
+    label: 'DP Bitmask',
+    color: '#6b2fd6',
+    sub: 'Cari kombinasi & urutan rute paling untung (eksak)',
+  },
 ];
 
 /** Format milidetik untuk tampilan (locale id-ID, 2 desimal). */
@@ -17,12 +37,13 @@ export function formatMs(ms) {
 /** Ringkasan rata-rata & total per algoritma. */
 export function renderExperimentSummary(report) {
   const { algorithms, comparison, seedStart, seedCount, shift, repeats } = report;
-  const cards = ALGOS.map(({ key, label, color }) => {
+  const cards = ALGOS.map(({ key, label, color, sub }) => {
     const a = algorithms[key];
     const feasPct = seedCount > 0 ? Math.max(0, Math.min(100, (a.feasibleCount / seedCount) * 100)) : 0;
     return (
       `<div class="exp-card" data-algo="${key}">` +
       `<b class="t" style="color:${color}">${label}</b>` +
+      `<span class="exp-algo-sub">${escapeHtml(sub)}</span>` +
       `<span class="big">${rupiah(Math.round(a.avgValue))}</span>` +
       `<span class="muted">rata-rata nilai / seed</span>` +
       (a.overLimitCount

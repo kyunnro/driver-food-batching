@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Driver Food: Batching Orderan</title>
+  <title>Driver Food: Simulasi Batching Rute</title>
   <meta name="description" content="Simulasi driver pesan antar makanan: popup order bergrade, batching rute, perbandingan DP Bitmask, Knapsack, Greedy, uji skalabilitas, dan visualisasi DP.">
-  <meta name="theme-color" content="#f2ede2">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%231b1917'/%3E%3Ccircle cx='9' cy='22' r='4' fill='%23c83e1b'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%23f2ede2'/%3E%3Crect x='5' y='9' width='13' height='11' rx='1' fill='%23f2ede2'/%3E%3Crect x='17' y='13' width='11' height='7' rx='1' fill='%23c83e1b'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#f7f5f0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%23c9461d'/%3E%3Cpath d='M9.5 19.5h5.2a3.3 3.3 0 0 0 0-6.6h-1.4a2.3 2.3 0 0 1 0-4.6h5.2' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round'/%3E%3Ccircle cx='9.5' cy='19.5' r='2.2' fill='%23ffffff'/%3E%3Ccircle cx='18.5' cy='8.3' r='2.4' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="src/ui/styles.css?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/ui/styles.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">Lewati ke konten utama</a>
@@ -18,16 +18,15 @@
     <header class="head">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-            <rect width="28" height="28" rx="3" fill="#1b1917"/>
-            <rect x="5" y="7" width="11" height="9.5" rx="1" fill="#f2ede2"/>
-            <path d="M16 11h4.5l2.5 3.5v2h-7v-5.5Z" fill="#c83e1b"/>
-            <circle cx="9.2" cy="19.5" r="2.6" fill="#c83e1b"/>
-            <circle cx="19.5" cy="19.5" r="2.6" fill="#f2ede2"/>
+          <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+            <rect width="28" height="28" rx="7" fill="#c9461d"/>
+            <path d="M9.5 19.5h5.2a3.3 3.3 0 0 0 0-6.6h-1.4a2.3 2.3 0 0 1 0-4.6h5.2" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+            <circle cx="9.5" cy="19.5" r="2.2" fill="#ffffff"/>
+            <circle cx="18.5" cy="8.3" r="2.4" fill="#ffffff"/>
           </svg>
         </span>
         <h1>Driver Food</h1>
-        <p class="sub">Batching Orderan</p>
+        <p class="sub">Simulasi Batching Rute &middot; Strategi Algoritma</p>
       </div>
       <nav class="tabs" role="tablist" aria-label="Menu utama">
         <button id="tabSim" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="panelSim">Simulasi</button>
@@ -42,6 +41,12 @@
         <div class="stage">
           <svg id="map" viewBox="-7 -9 114 118" role="img" aria-label="Peta pengantaran"></svg>
           <svg id="scene" viewBox="0 0 120 56" role="img" aria-label="Adegan serah paket" hidden></svg>
+          <div class="map-legend" id="mapLegend" aria-label="Legenda peta">
+            <span class="map-leg-item"><i class="map-leg-dot dot-resto"></i>Resto</span>
+            <span class="map-leg-item"><i class="map-leg-dot dot-active"></i>Tawaran aktif</span>
+            <span class="map-leg-item"><i class="map-leg-dot dot-route"></i>Rute kamu</span>
+            <span class="map-leg-item"><i class="map-leg-dot dot-dp"></i>Optimal DP</span>
+          </div>
         </div>
 
         <aside class="side">
@@ -92,7 +97,9 @@
           <h2 class="exp-title">Eksperimen 30 Seed</h2>
           <span class="chip">Seed 1&ndash;30</span>
         </div>
-        <p class="sub" style="margin-bottom:8px">Bandingkan Greedy Rasio, Greedy Feasible, Knapsack 0/1, dan DP Bitmask: nilai ongkir dan median waktu eksekusi (ms) pada data acak berseed yang sama.</p>
+        <div class="tab-intro">
+          <p>Uji ini membandingkan 4 strategi pemilihan order pada 30 skenario acak yang sama: <strong>Greedy Rasio</strong> dan <strong>Knapsack 0/1</strong> sering melanggar batas waktu karena mengabaikan jarak antarrumah, <strong>Greedy Feasible</strong> selalu aman tetapi belum tentu paling untung, sedangkan <strong>DP Bitmask</strong> selalu menemukan rute teruntung yang tetap muat dalam batas shift.</p>
+        </div>
         <div class="start-row">
           <label class="field" for="expW">
             <span>Lama shift</span>
@@ -114,7 +121,7 @@
             <h2 class="exp-title">Uji Skalabilitas</h2>
             <span class="chip">n = 6&ndash;16</span>
           </div>
-          <p class="sub" style="margin-bottom:8px">Median waktu DP Bitmask, Greedy Feasible, dan Brute Force (hanya n &le; 9) terhadap jumlah order n. Skala sumbu y log10.</p>
+          <p class="sub section-desc">Median waktu eksekusi DP Bitmask, Greedy Feasible, dan Brute Force (hanya n &le; 9) terhadap jumlah order n pada skala sumbu y log10.</p>
           <div class="row">
             <button id="scaleRun" class="primary" type="button">Jalankan uji skalabilitas</button>
             <button id="scaleCsv" type="button" disabled>Ekspor CSV skalabilitas</button>
@@ -129,6 +136,9 @@
         <div class="exp-head">
           <h2 class="exp-title">Visualisasi DP Bitmask</h2>
           <span class="chip">4 order contoh</span>
+        </div>
+        <div class="tab-intro">
+          <p>Cara kerja DP Bitmask pada 4 order contoh: setiap bit <code>0</code>/<code>1</code> menandai order mana saja yang sudah diambil, lalu tabel <code>T[mask, i]</code> mencatat waktu tempuh tercepat yang berakhir di rumah <code>i</code>.</p>
         </div>
         <div class="dp-grid">
           <div class="dp-left">
@@ -149,6 +159,6 @@
   </div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
 
-  <script type="module" src="src/ui/app.js?v=3"></script>
+  <script type="module" src="src/ui/app.js?v=4"></script>
 </body>
 </html>

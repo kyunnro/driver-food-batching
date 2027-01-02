@@ -1,10 +1,10 @@
 // Render uji skalabilitas: grafik SVG sumbu x = n, sumbu y = median ms (skala log) + tabel.
-import { escapeHtml } from './format.js?v=3';
+import { escapeHtml } from './format.js?v=4';
 
 const SERIES = [
-  { key: 'dp', label: 'DP Bitmask', color: '#6b2fd6', dash: '' },
+  { key: 'dp', label: 'DP Bitmask', color: '#5b34c2', dash: '' },
   { key: 'greedyFeasible', label: 'Greedy Feasible', color: '#0f766e', dash: '' },
-  { key: 'bruteForce', label: 'Brute Force (n \u2264 9)', color: '#b45309', dash: '5 4' },
+  { key: 'bruteForce', label: 'Brute Force (n \u2264 9)', color: '#a85d12', dash: '5 4' },
 ];
 
 function fmtMs(ms, digits = 3) {
@@ -58,12 +58,14 @@ export function renderScalingChart(report) {
     return padT + (1 - (Math.log10(c) - logLo) / (logHi - logLo)) * plotH;
   };
 
+  const fontSans = `'Plus Jakarta Sans', system-ui, sans-serif`;
+  const fontMono = `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
   const ticks = logTicks(lo, hi);
   const grid = ticks
     .map(
       (t) =>
-        `<line x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="#e3cfc4" stroke-width="1" stroke-dasharray="3 4"/>` +
-        `<text x="${padL - 8}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#7a6a60">${escapeHtml(
+        `<line x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="#e5dfd5" stroke-width="1" stroke-dasharray="3 4"/>` +
+        `<text x="${padL - 8}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="${fontMono}" fill="#57534e">${escapeHtml(
           String(t),
         )}</text>`,
     )
@@ -72,8 +74,8 @@ export function renderScalingChart(report) {
   const xTicks = rows
     .map(
       (r, i) =>
-        `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${padT + plotH}" y2="${padT + plotH + 4}" stroke="#7a6a60" stroke-width="1"/>` +
-        `<text x="${x(i).toFixed(1)}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2320">${r.n}</text>`,
+        `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${padT + plotH}" y2="${padT + plotH + 4}" stroke="#cbc3b5" stroke-width="1"/>` +
+        `<text x="${x(i).toFixed(1)}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" font-weight="700" font-family="${fontMono}" fill="#1c1917">${r.n}</text>`,
     )
     .join('');
 
@@ -111,14 +113,14 @@ export function renderScalingChart(report) {
   ).join('');
 
   const svg =
-    `<svg class="scale-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik median waktu eksekusi (ms, skala log) terhadap jumlah order n">` +
-    `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="4" fill="#fcf8f5"/>` +
-    `<text x="${padL}" y="12" font-size="10.5" font-weight="600" fill="#7a6a60">median ms (skala log10)</text>` +
+    `<svg class="scale-svg" viewBox="0 0 ${W} ${H}" font-family="${fontSans}" role="img" aria-label="Grafik median waktu eksekusi (ms, skala log) terhadap jumlah order n">` +
+    `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="4" fill="#faf8f4"/>` +
+    `<text x="${padL}" y="12" font-size="10.5" font-weight="600" fill="#57534e">median ms (skala log10)</text>` +
     grid +
-    `<line x1="${padL}" x2="${padL}" y1="${padT}" y2="${baseY}" stroke="#c9b4a8" stroke-width="1"/>` +
-    `<line x1="${padL}" x2="${W - padR}" y1="${baseY}" y2="${baseY}" stroke="#2a2320" stroke-width="1.5"/>` +
+    `<line x1="${padL}" x2="${padL}" y1="${padT}" y2="${baseY}" stroke="#cbc3b5" stroke-width="1"/>` +
+    `<line x1="${padL}" x2="${W - padR}" y1="${baseY}" y2="${baseY}" stroke="#1c1917" stroke-width="1.5"/>` +
     xTicks +
-    `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2320">jumlah order n</text>` +
+    `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1917">jumlah order n</text>` +
     series +
     `</svg>`;
 

@@ -1,5 +1,5 @@
 // Render popup order sebagai HTML murni.
-import { rupiah, escapeHtml } from './format.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=4';
 
 const GRADE_KEY =
   '<b>S</b> &ge; Rp2.000/menit &middot; <b>A</b> &ge; Rp1.500 &middot; <b>B</b> &ge; Rp1.100 &middot; <b>C</b> &lt; Rp1.100';
@@ -12,6 +12,15 @@ export function renderOffer(info) {
   const over = nextMinutes > limit;
   const timeLine = gotCount ? `${nowMinutes} \u2192 ${nextMinutes}` : `${nextMinutes}`;
   const rate = order.minutes > 0 ? Math.round(order.v / order.minutes) : 0;
+  const delta = gotCount ? nextMinutes - nowMinutes : nextMinutes;
+  const saved = gotCount ? order.minutes - delta : 0;
+  const deltaNote = gotCount
+    ? !over && saved > 0
+      ? `<div class="offer-delta saved">Hemat batching: hanya tambah <b>+${delta} menit</b> dari rute sekarang (vs ${order.minutes} menit dari resto).</div>`
+      : !over
+        ? `<div class="offer-delta">Tambahan waktu rute: <b>+${delta} menit</b> dari rute sekarang.</div>`
+        : `<div class="offer-delta over">Tambah <b>+${delta} menit</b> &mdash; melewati batas shift ${limit} menit.</div>`
+    : '';
   return (
     `<div class="card-top"><div>` +
     `<small>Orderan masuk ${index + 1} dari ${total}</small>` +
@@ -24,6 +33,7 @@ export function renderOffer(info) {
     `<div class="stat"><span>Grade</span><b style="color:${color}">${grade}</b><small class="stat-sub">${rupiah(rate)}/menit</small></div>` +
     `<div class="stat wide${over ? ' over' : ''}"><span>Total waktu kalau diambil${over ? ' &mdash; tidak cukup' : ''}</span><b>${timeLine} menit / ${limit} menit</b></div>` +
     `</div>` +
+    deltaNote +
     `<div class="grade-key">${GRADE_KEY}</div>` +
     (over
       ? `<p class="offer-warn" role="alert">Order ini tidak bisa diambil karena rutenya melewati batas ${limit} menit.</p>`

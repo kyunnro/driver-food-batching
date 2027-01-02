@@ -1,11 +1,15 @@
-// Penggambar peta SVG dengan aset chibi: diorama lingkungan, rumah, resto, motor+boks, dan kontrol gerak.
-import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=3';
+// Penggambar peta SVG dengan aset chibi: kartografi bersih, rumah, resto, motor+boks, dan sinkronisasi rute.
+import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=4';
 
 const PREFIX = 'm';
 const ROADS = [15, 40, 60, 85];
 
 function line(route) {
   return 'M50 50' + route.map((a) => `L${a.x} ${a.y}`).join('');
+}
+
+function rp(n) {
+  return 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 }
 
 function isClear(x, y, orders, minDist = 8.2) {
@@ -22,15 +26,16 @@ function isClear(x, y, orders, minDist = 8.2) {
 }
 
 function treeSvg(x, y, s = 1, alt = false) {
-  const fill = alt ? '#6f9c60' : '#4a7a4f';
+  const fill = alt ? '#8cb380' : '#739e70';
+  const stroke = alt ? '#6f9664' : '#5b8259';
   return (
     `<g transform="translate(${x} ${y}) scale(${s})">` +
-    `<ellipse cx=".55" cy="1.8" rx="2.6" ry=".9" fill="#1b1917" opacity=".18"/>` +
-    `<rect x="-.45" y="-1" width=".9" height="2.8" fill="#6b442b" stroke="#1b1917" stroke-width=".3"/>` +
+    `<ellipse cx=".4" cy="1.8" rx="2.4" ry=".85" fill="#3d3832" opacity=".1"/>` +
+    `<rect x="-.42" y="-1" width=".84" height="2.7" rx=".25" fill="#8b6b52" stroke="#6b523e" stroke-width=".26"/>` +
     (alt
-      ? `<polygon points="0,-5.4 -2.8,-0.8 2.8,-0.8" fill="${fill}" stroke="#1b1917" stroke-width=".4" stroke-linejoin="round"/>`
-      : `<circle cx="0" cy="-2.8" r="2.35" fill="${fill}" stroke="#1b1917" stroke-width=".4"/>` +
-        `<path d="M-1.1 -2.2H1.1" stroke="#1b1917" stroke-width=".22" opacity=".3"/>`) +
+      ? `<polygon points="0,-5.3 -2.7,-0.8 2.7,-0.8" fill="${fill}" stroke="${stroke}" stroke-width=".34" stroke-linejoin="round"/>`
+      : `<circle cx="0" cy="-2.8" r="2.3" fill="${fill}" stroke="${stroke}" stroke-width=".34"/>` +
+        `<circle cx="-.6" cy="-3.4" r=".7" fill="#ffffff" opacity=".2"/>`) +
     `</g>`
   );
 }
@@ -38,14 +43,14 @@ function treeSvg(x, y, s = 1, alt = false) {
 function bushSvg(x, y, s = 1) {
   return (
     `<g transform="translate(${x} ${y}) scale(${s})">` +
-    `<ellipse cx=".3" cy=".7" rx="2" ry=".65" fill="#1b1917" opacity=".16"/>` +
-    `<rect x="-1.8" y="-1.1" width="3.6" height="1.9" rx=".6" fill="#5a8a52" stroke="#1b1917" stroke-width=".35"/>` +
+    `<ellipse cx=".25" cy=".7" rx="1.9" ry=".6" fill="#3d3832" opacity=".09"/>` +
+    `<rect x="-1.8" y="-1.1" width="3.6" height="1.9" rx=".95" fill="#85ab7c" stroke="#6a8f62" stroke-width=".3"/>` +
     `</g>`
   );
 }
 
 function drawTerrain() {
-  // Blok peta arsitektural bertinta (gaya peta cetak risograph)
+  // Kartografi editorial hangat (Apple Maps / dispatch utility)
   const xs = [
     [-7, 11.2],
     [18.8, 36.2],
@@ -60,44 +65,50 @@ function drawTerrain() {
     [63.8, 81.2],
     [88.8, 109],
   ];
-  let s = `<rect x="-7" y="-9" width="114" height="118" fill="#cfc7b6"/>`;
+  let s = `<rect x="-7" y="-9" width="114" height="118" fill="#f1ede5"/>`;
   xs.forEach(([x0, x1], xi) => {
     ys.forEach(([y0, y1], yi) => {
       const w = x1 - x0;
       const h = y1 - y0;
       const isCenter = xi === 2 && yi === 2;
-      const fill = isCenter ? '#efe5cf' : (xi + yi) % 2 === 0 ? '#dbe2ca' : '#e6e9d7';
-      s += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx=".7" fill="${fill}" stroke="#1b1917" stroke-width=".42"/>`;
+      const isPark = !isCenter && ((xi === 0 && yi === 4) || (xi === 4 && yi === 0) || (xi === 1 && yi === 1) || (xi === 3 && yi === 3));
+      const fill = isCenter ? '#fbf7f0' : isPark ? '#e8efe2' : '#f9f6f0';
+      s += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="1.1" fill="${fill}" stroke="#dad3c7" stroke-width=".35"/>`;
     });
   });
-  // Halaman kotak tegas di sekitar Resto pusat
-  s += `<rect x="44.8" y="44.8" width="10.4" height="10.4" fill="#f7eed8" stroke="#1b1917" stroke-width=".38" stroke-dasharray="1.4 1"/>`;
-  // Penanda kompas mini sudut kiri atas
-  s += `<g transform="translate(-1.5 -3.5)" font-family="monospace">` +
-    `<polygon points="0,-3.2 -1.6,1.2 1.6,1.2" fill="#1b1917"/>` +
-    `<text x="0" y="3.4" font-size="2.3" font-weight="800" text-anchor="middle" fill="#1b1917">U</text>` +
+  // Plaza Resto pusat dengan batas aksen putus-putus vermilion lembut
+  s += `<rect x="44.8" y="44.8" width="10.4" height="10.4" rx="1.4" fill="#fdf6ee" stroke="#c9461d" stroke-width=".42" stroke-dasharray="1.4 1.1" opacity=".78"/>`;
+  // Indikator kompas minimal di sudut kiri atas
+  s +=
+    `<g transform="translate(-1.5 -3.5)" font-family="system-ui, sans-serif">` +
+    `<polygon points="0,-3 -1.35,1 0,.2 1.35,1" fill="#78716c"/>` +
+    `<text x="0" y="3.3" font-size="2.2" font-weight="700" text-anchor="middle" fill="#78716c">U</text>` +
     `</g>`;
   return s;
 }
 
 function drawRoads() {
   let s = '';
-  // Badan aspal abu-krem datar
+  // Tepi trotoar lembut di bawah badan jalan
   for (const v of ROADS) {
-    s += `<path d="M${v} -9V109M-7 ${v}H107" stroke="#cdc5b5" stroke-width="6.8" fill="none"/>`;
+    s += `<path d="M${v} -9V109M-7 ${v}H107" stroke="#e0d9cc" stroke-width="7.3" fill="none"/>`;
   }
-  // Garis marka putus-putus tinta putih-krem
+  // Badan jalan putih bersih
   for (const v of ROADS) {
-    s += `<path d="M${v} -9V109M-7 ${v}H107" stroke="#fbf8f1" stroke-width=".48" stroke-dasharray="2.6 2.4" fill="none"/>`;
+    s += `<path d="M${v} -9V109M-7 ${v}H107" stroke="#ffffff" stroke-width="6.6" fill="none"/>`;
   }
-  // Zebra cross tegas di persimpangan utama
+  // Garis tengah putus-putus halus
+  for (const v of ROADS) {
+    s += `<path d="M${v} -9V109M-7 ${v}H107" stroke="#d8d0c3" stroke-width=".42" stroke-dasharray="2.4 2.6" fill="none"/>`;
+  }
+  // Zebra cross halus di persimpangan utama
   for (const ix of [40, 60]) {
     for (const iy of [40, 60]) {
-      for (const d of [-1.7, -.58, .58, 1.7]) {
-        s += `<rect x="${ix + d - .26}" y="${iy - 3.3}" width=".52" height="1.15" fill="#fbf8f1"/>`;
-        s += `<rect x="${ix + d - .26}" y="${iy + 2.15}" width=".52" height="1.15" fill="#fbf8f1"/>`;
-        s += `<rect x="${ix - 3.3}" y="${iy + d - .26}" width="1.15" height=".52" fill="#fbf8f1"/>`;
-        s += `<rect x="${ix + 2.15}" y="${iy + d - .26}" width="1.15" height=".52" fill="#fbf8f1"/>`;
+      for (const d of [-1.65, -.55, .55, 1.65]) {
+        s += `<rect x="${ix + d - .24}" y="${iy - 3.25}" width=".48" height="1.05" rx=".15" fill="#e6dfd3"/>`;
+        s += `<rect x="${ix + d - .24}" y="${iy + 2.2}" width=".48" height="1.05" rx=".15" fill="#e6dfd3"/>`;
+        s += `<rect x="${ix - 3.25}" y="${iy + d - .24}" width="1.05" height=".48" rx=".15" fill="#e6dfd3"/>`;
+        s += `<rect x="${ix + 2.2}" y="${iy + d - .24}" width="1.05" height=".48" rx=".15" fill="#e6dfd3"/>`;
       }
     }
   }
@@ -106,27 +117,27 @@ function drawRoads() {
 
 function drawProps(orders) {
   let s = '';
-  // Kolam kontur tinta di sudut kanan atas bila kosong
+  // Kolam lembut di sudut kanan atas bila kosong
   if (isClear(97, 3, orders, 7.5)) {
     s +=
       `<g transform="translate(97 2.5)">` +
-      `<rect x="-5.6" y="-3.6" width="11.2" height="7.2" rx="1.6" fill="#7ab2c4" stroke="#1b1917" stroke-width=".42"/>` +
-      `<path d="M-3.4 -1.2H1.2M-1.8 1H3.2" stroke="#fbf8f1" stroke-width=".38" stroke-linecap="square" opacity=".8"/>` +
+      `<rect x="-5.6" y="-3.6" width="11.2" height="7.2" rx="2.2" fill="#cde1ea" stroke="#a6c4d1" stroke-width=".38"/>` +
+      `<path d="M-3.2 -1.1H1.1M-1.6 1H3" stroke="#ffffff" stroke-width=".36" stroke-linecap="round" opacity=".82"/>` +
       `</g>`;
   }
-  // Taman bunga kotak di sudut kiri bawah bila kosong
+  // Taman bunga lembut di sudut kiri bawah bila kosong
   if (isClear(3, 97, orders, 7.5)) {
     s +=
       `<g transform="translate(3 96)">` +
-      `<rect x="-5.5" y="-4" width="11" height="8" rx=".6" fill="#cfd8b8" stroke="#1b1917" stroke-width=".38"/>` +
-      `<rect x="-3.4" y="-1.9" width="1.4" height="1.4" fill="#c83e1b"/>` +
-      `<rect x="1.1" y="-2.2" width="1.4" height="1.4" fill="#cf9323"/>` +
-      `<rect x="-1.2" y="1" width="1.4" height="1.4" fill="#fbf8f1" stroke="#1b1917" stroke-width=".25"/>` +
-      `<rect x="2.2" y=".9" width="1.4" height="1.4" fill="#c83e1b"/>` +
+      `<rect x="-5.5" y="-4" width="11" height="8" rx="1.2" fill="#dde8d4" stroke="#c3d3b8" stroke-width=".35"/>` +
+      `<circle cx="-2.7" cy="-1.2" r=".8" fill="#d97757" opacity=".85"/>` +
+      `<circle cx="1.8" cy="-1.5" r=".8" fill="#dfa943" opacity=".85"/>` +
+      `<circle cx="-.5" cy="1.6" r=".8" fill="#ffffff" stroke="#c9c1b4" stroke-width=".25"/>` +
+      `<circle cx="2.9" cy="1.5" r=".8" fill="#d97757" opacity=".85"/>` +
       `</g>`;
   }
 
-  // Pepohonan & semak tanah liat (dicek agar tidak menabrak jalan, resto, atau rumah)
+  // Pepohonan & semak (dicek agar tidak menabrak jalan, resto, atau rumah)
   const treeSpots = [
     [3, 2, .95, false],
     [25, 3, .85, true],
@@ -173,23 +184,39 @@ function drawProps(orders) {
 
 /**
  * Gambar ulang peta.
- * runs: [{ route: [order...], color }]. Rute digambar putus-putus berwarna dengan halo kontras.
+ * runs: [{ route: [order...], color }].
+ * state (opsional): { activeId, takenRoute, skippedIds, previewRoute, over, activeOrder }.
  */
-export function drawMap(svg, orders, runs = []) {
+export function drawMap(svg, orders, runs = [], state = null) {
   let s = defs(PREFIX);
   s += drawTerrain();
   s += drawRoads();
   s += drawProps(orders);
 
-  // Halo putih lembut di bawah garis rute aktif agar kontras di atas aspal & taman
+  // Pratinjau rute bila order aktif diambil (putus-putus lembut dengan halo putih)
+  if (state?.previewRoute?.length) {
+    const pd = line(state.previewRoute);
+    const previewColor = state.over ? '#b8292f' : '#c9461d';
+    s += `<path d="${pd}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".82"/>`;
+    s += `<path class="route-preview" d="${pd}" fill="none" stroke="${previewColor}" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2.2 2.2" opacity="0.55"/>`;
+  }
+
+  // Rute optimal sementara yang sudah diambil pemain (garis solid vermilion dengan halo putih)
+  if (state?.takenRoute?.length) {
+    const td = line(state.takenRoute);
+    s += `<path d="${td}" fill="none" stroke="#ffffff" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+    s += `<path class="route-taken" d="${td}" fill="none" stroke="#c9461d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity=".94"/>`;
+  }
+
+  // Halo putih lembut di bawah garis rute aktif agar kontras di atas jalan & taman
   runs.forEach((q) => {
     if (!q.route.length) return;
     const d = line(q.route);
-    s += `<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" opacity=".78"/>`;
+    s += `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" opacity=".86"/>`;
   });
   runs.forEach((q) => {
     if (!q.route.length) return;
-    s += `<path class="route-line" d="${line(q.route)}" fill="none" stroke="${q.color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3.2 2.1" opacity=".88"/>`;
+    s += `<path class="route-line" d="${line(q.route)}" fill="none" stroke="${q.color}" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3.2 2.1" opacity=".9"/>`;
     q.route.forEach((a) => {
       s += `<circle cx="${a.x}" cy="${a.y}" r="3.4" fill="none" stroke="${q.color}" stroke-width=".6" opacity=".4"/>`;
     });
@@ -198,20 +225,64 @@ export function drawMap(svg, orders, runs = []) {
   // Landmark Resto pusat
   s += `<g transform="translate(50 50) scale(1.08)">${restoGroup(PREFIX)}</g>`;
 
-  // Rumah penerima dengan variasi warna atap + lencana tiket #id bertinta
+  // Rumah penerima dengan variasi warna atap + pill #id bersih & indikator status tawaran
+  let activePill = '';
+  const activeAccent = state?.over ? '#b8292f' : '#c9461d';
   orders.forEach((a) => {
     const inRun = runs.some((q) => q.route.some((x) => x.id === a.id));
+    const isActive = state != null && a.id === state.activeId;
+    const takenIdx = state?.takenRoute ? state.takenRoute.findIndex((x) => x.id === a.id) : -1;
+    const isTaken = takenIdx >= 0;
+    const isSkipped = Boolean(state?.skippedIds?.has(a.id));
+
+    const classes = ['house'];
+    if (inRun) classes.push('in-run');
+    if (isActive) classes.push('house-active');
+    if (isTaken) classes.push('house-taken');
+    if (isSkipped) classes.push('house-skipped');
+
     const roofVariant = ((a.id % 5) + 5) % 5;
     const houseSvg = roofVariant === 0 ? houseGroup(PREFIX) : houseGroup(PREFIX, roofVariant);
-    const labelW = String(a.id).length > 1 ? 8.4 : 6.4;
+    const labelW = String(a.id).length > 1 ? 8.6 : 6.6;
+
+    const pillFill = isActive ? activeAccent : '#ffffff';
+    const pillStroke = isActive ? activeAccent : isTaken ? '#c9461d' : '#cfc7ba';
+    const pillInk = isActive ? '#ffffff' : isTaken ? '#c9461d' : '#1c1917';
+
+    const targetRing = isActive
+      ? `<circle class="house-target-ring" cx="0" cy="-.6" r="8.2" fill="${activeAccent}" fill-opacity=".1" stroke="${activeAccent}" stroke-width=".95"/>`
+      : '';
+    const stopBadge = isTaken
+      ? `<g class="house-stop-badge" transform="translate(-5.6 -6.2)">` +
+        `<circle r="2.65" fill="#c9461d" stroke="#ffffff" stroke-width=".55"/>` +
+        `<text y=".95" font-size="2.9" font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle" fill="#ffffff">${takenIdx + 1}</text>` +
+        `</g>`
+      : '';
+
     s +=
-      `<g class="house${inRun ? ' in-run' : ''}" data-id="${a.id}" transform="translate(${a.x} ${a.y}) scale(1.12)">` +
+      `<g class="${classes.join(' ')}" data-id="${a.id}" transform="translate(${a.x} ${a.y}) scale(1.12)"${isSkipped ? ' opacity=".46"' : ''}>` +
+      targetRing +
       houseSvg +
-      `<rect x="${(-labelW / 2 + 0.45).toFixed(2)}" y="7.7" width="${labelW}" height="4.4" rx=".5" fill="#1b1917"/>` +
-      `<rect x="${(-labelW / 2).toFixed(2)}" y="7.2" width="${labelW}" height="4.4" rx=".5" fill="#fbf8f1" stroke="#1b1917" stroke-width=".42"/>` +
-      `<text y="10.65" font-size="3.5" font-family="monospace" text-anchor="middle" font-weight="800" fill="#1b1917">#${a.id}</text>` +
+      stopBadge +
+      `<rect x="${(-labelW / 2).toFixed(2)}" y="7.1" width="${labelW}" height="4.4" rx="1.6" fill="${pillFill}" stroke="${pillStroke}" stroke-width=".42"/>` +
+      `<text y="10.45" font-size="3.2" font-family="system-ui, sans-serif" text-anchor="middle" font-weight="700" fill="${pillInk}">#${a.id}</text>` +
       `</g>`;
+
+    if (isActive) {
+      const orderInfo = state.activeOrder || a;
+      const text = `#${a.id} · ${rp(orderInfo.v)}`;
+      const pillW = Math.max(19, text.length * 1.58 + 3.4);
+      const px = Math.max(8, Math.min(92, a.x));
+      const py = Math.max(-5, a.y - 11.5);
+      activePill =
+        `<g class="house-offer-pill" transform="translate(${px.toFixed(2)} ${py.toFixed(2)})">` +
+        `<rect x="${(-pillW / 2).toFixed(2)}" y="-2.5" width="${pillW.toFixed(2)}" height="5" rx="2.2" fill="#ffffff" stroke="${activeAccent}" stroke-width=".55"/>` +
+        `<text y=".95" font-size="2.7" font-family="system-ui, sans-serif" font-weight="700" text-anchor="middle" fill="#1c1917">${text}</text>` +
+        `</g>`;
+    }
   });
+
+  if (activePill) s += activePill;
 
   // Kurir motor+boks
   runs.forEach((q, i) => {

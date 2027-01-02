@@ -16,23 +16,23 @@ import {
   EXPERIMENT_SEEDS,
   runScaling,
   scalingCSV,
-} from '../core/index.js?v=3';
-import { rupiah } from './format.js?v=3';
-import { renderOffer } from './offer-view.js?v=3';
-import { renderConclusion } from './conclusion-view.js?v=3';
+} from '../core/index.js?v=4';
+import { rupiah } from './format.js?v=4';
+import { renderOffer } from './offer-view.js?v=4';
+import { renderConclusion } from './conclusion-view.js?v=4';
 import {
   renderExperimentSummary,
   renderExperimentTable,
   experimentCaption,
-} from './experiment-view.js?v=3';
-import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=3';
-import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=3';
-import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=3';
-import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered } from './map-view.js?v=3';
-import { beep, setMuted, isMuted } from './sound.js?v=3';
-import { DUR } from '../anim/motion.js?v=3';
-import { handoffScene } from '../anim/scene.js?v=3';
-import { launchConfetti } from '../anim/confetti.js?v=3';
+} from './experiment-view.js?v=4';
+import { renderScalingChart, renderScalingTable } from './scaling-view.js?v=4';
+import { dpSteps, renderDpOrders, renderDpControls, renderDpStep, renderDpTable, DP_DEMO_COUNT } from './dp-view.js?v=4';
+import { loadHistory, addHistoryEntry, clearHistory, renderHistory, seedLink } from './history.js?v=4';
+import { drawMap, moveCourier, placeCourier, spawnFloat, spawnSmoke, spawnSpark, markDelivered } from './map-view.js?v=4';
+import { beep, setMuted, isMuted } from './sound.js?v=4';
+import { DUR } from '../anim/motion.js?v=4';
+import { handoffScene } from '../anim/scene.js?v=4';
+import { launchConfetti } from '../anim/confetti.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -100,6 +100,7 @@ function prefersReduced() {
 // State permainan
 let orders = [];
 let got = [];
+let skipped = new Set();
 let table = null;
 let idx = 0;
 let W = 45;
@@ -510,6 +511,7 @@ function closePop() {
   els.card.className = 'card';
   if (els.card.parentElement === els.cardSlot) {
     els.card.innerHTML = '';
+    els.pop.appendChild(els.card);
     els.cardSlot.hidden = true;
   }
   // lepas kunci latar belakang modal
@@ -526,7 +528,10 @@ function openPop() {
   if (inlineOffer) {
     els.pop.classList.remove('open');
     els.pop.hidden = true;
-    if (els.card.parentElement !== els.cardSlot) els.cardSlot.appendChild(els.card);
+    if (els.card.parentElement !== els.cardSlot) {
+      els.cardSlot.innerHTML = '';
+      els.cardSlot.appendChild(els.card);
+    }
     els.cardSlot.hidden = false;
     els.card.setAttribute('aria-modal', 'false');
     if (els.wrap) {
@@ -589,7 +594,21 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Persiapan & reset ---------- */
 
-function prepare(seed, message = '') {
+function renderIdleIntro() {
+  return (
+    `<div class="intro-card">` +
+    `<h2 class="intro-title">Cara kerja simulasi ini</h2>` +
+    `<p class="intro-lead">Kamu berperan sebagai driver yang harus memilih kombinasi order paling menguntungkan dalam satu shift.</p>` +
+    `<ol class="intro-steps">` +
+    `<li class="intro-step"><span class="intro-step-num">1</span><span>Pilih lama shift (30 / 45 / 60 menit) lalu tekan Mulai terima order.</span></li>` +
+    `<li class="intro-step"><span class="intro-step-num">2</span><span>Dari 10 tawaran, pilih order yang searah — rumah yang dekat hemat waktu tempuh.</span></li>` +
+    `<li class="intro-step"><span class="intro-step-num">3</span><span>Setelah diantar, hasilmu diadu dengan algoritma optimal DP Bitmask.</span></li>` +
+    `</ol>` +
+    `</div>`
+  );
+}
+
+function prepare(seed, message = null) {
   stopAnim();
   closePop();
   currentSeed = seed;
@@ -600,15 +619,18 @@ function prepare(seed, message = '') {
   table = buildTable(orders);
   pendingSeed = seed;
   got = [];
+  skipped = new Set();
   idx = 0;
   phase = 'idle';
   els.seedInfo.textContent = `Seed ${seed}`;
-  els.msg.textContent = message;
+  els.msg.textContent = message ?? `Siap mulai shift ${W} menit.`;
   els.start.disabled = false;
   els.start.textContent = 'Mulai terima order';
   historyRecorded = false;
   showMap();
   drawMap(els.map, orders, []);
+  els.cardSlot.innerHTML = renderIdleIntro();
+  els.cardSlot.hidden = false;
   hud(0, 0);
 }
 
@@ -638,6 +660,17 @@ function popup() {
   const next = table.best[nextMask];
   const over = next > W;
   const g = grade(a);
+  const curRoute = curMask ? route(table, curMask) : [];
+  const candRoute = route(table, nextMask);
+
+  drawMap(els.map, orders, [], {
+    activeId: a.id,
+    activeOrder: a,
+    takenRoute: curRoute,
+    skippedIds: skipped,
+    previewRoute: candRoute,
+    over,
+  });
 
   els.card.className = 'card';
   els.card.innerHTML = renderOffer({
@@ -665,6 +698,7 @@ function popup() {
     popup();
   };
   $('no').onclick = () => {
+    skipped.add(a.id);
     beep(330);
     idx++;
     popup();
@@ -730,10 +764,15 @@ els.card.addEventListener('pointercancel', endSwipe);
 
 function deliver() {
   closePop();
+  els.cardSlot.innerHTML = '';
+  els.cardSlot.hidden = true;
   if (!got.length) {
     phase = 'idle';
     els.msg.textContent = 'Semua order dilewati. Coba lagi.';
     els.start.disabled = false;
+    drawMap(els.map, orders, []);
+    els.cardSlot.innerHTML = renderIdleIntro();
+    els.cardSlot.hidden = false;
     beep(300);
     return;
   }
@@ -785,6 +824,8 @@ function showConclusion() {
     closePop();
     phase = 'idle';
     els.msg.textContent = 'Tekan "Main lagi" untuk mencoba seed baru.';
+    els.cardSlot.innerHTML = renderIdleIntro();
+    els.cardSlot.hidden = false;
   };
 }
 
@@ -822,6 +863,8 @@ async function copySeedLink() {
 
 function startDual(c) {
   closePop();
+  els.cardSlot.innerHTML = '';
+  els.cardSlot.hidden = true;
   phase = 'dual';
   els.start.disabled = true;
   els.msg.textContent = 'Ungu: DP. Oranye: kamu.';
@@ -841,7 +884,7 @@ function startDual(c) {
 els.start.onclick = startRound;
 
 els.W.onchange = () => {
-  prepare(currentSeed, `Shift ${+els.W.value} menit dipilih. Tekan "Mulai terima order".`);
+  prepare(currentSeed, `Siap mulai shift ${+els.W.value} menit.`);
 };
 
 els.spd.onclick = () => {
@@ -1100,4 +1143,4 @@ els.scaleCsv.onclick = downloadScaleCSV;
 
 history = loadHistory();
 refreshHistory();
-prepare(fixedParam ?? randomSeed(), 'Ambil orderan paling menguntungkan sebelum shift habis.');
+prepare(fixedParam ?? randomSeed());
