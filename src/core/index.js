@@ -6,3 +6,4 @@ export * from './compare.js?v=2';
 export * from './conclude.js?v=2';
 export * from './experiment.js?v=2';
 export * from './scaling.js?v=2';
+export * from './duel.js?v=2';

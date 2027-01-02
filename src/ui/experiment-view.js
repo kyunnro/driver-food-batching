@@ -1,5 +1,5 @@
 // Render tab Eksperimen (string HTML murni, tanpa DOM).
-import { rupiah, escapeHtml } from './format.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=4';
 
 const ALGOS = [
   { key: 'greedy', label: 'Greedy Rasio', color: '#b45309' },

@@ -1,5 +1,5 @@
 // Penggambar peta SVG dengan aset chibi: diorama lingkungan, rumah, resto, motor+boks, dan kontrol gerak.
-import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=3';
+import { defs, houseGroup, restoGroup, motorGroup } from '../anim/chibi.js?v=4';
 
 const PREFIX = 'm';
 const ROADS = [15, 40, 60, 85];

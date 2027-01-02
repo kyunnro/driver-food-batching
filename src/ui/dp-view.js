@@ -1,9 +1,9 @@
 // Visualisasi langkah DP Bitmask untuk contoh kecil (3-4 order).
 // Fungsi pembuat langkah mereplay loop buildTable dengan urutan yang sama,
 // sehingga angka lama/baru dijamin sama dengan isi tabel T.
-import { serviceTime } from '../core/model.js?v=3';
-import { buildTable, solveDP, route } from '../core/dp.js?v=3';
-import { rupiah, escapeHtml } from './format.js?v=3';
+import { serviceTime } from '../core/model.js?v=4';
+import { buildTable, solveDP, route } from '../core/dp.js?v=4';
+import { rupiah, escapeHtml } from './format.js?v=4';
 
 export const DP_DEMO_COUNT = 4;
 

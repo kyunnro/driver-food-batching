@@ -1,5 +1,5 @@
 // Render popup order sebagai HTML murni.
-import { rupiah, escapeHtml } from './format.js?v=3';
+import { rupiah, escapeHtml } from './format.js?v=4';
 
 const GRADE_KEY =
   '<b>S</b> &ge; Rp2.000/menit &middot; <b>A</b> &ge; Rp1.500 &middot; <b>B</b> &ge; Rp1.100 &middot; <b>C</b> &lt; Rp1.100';

@@ -1,5 +1,5 @@
 // Render uji skalabilitas: grafik SVG sumbu x = n, sumbu y = median ms (skala log) + tabel.
-import { escapeHtml } from './format.js?v=3';
+import { escapeHtml } from './format.js?v=4';
 
 const SERIES = [
   { key: 'dp', label: 'DP Bitmask', color: '#6b2fd6', dash: '' },
